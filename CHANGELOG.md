@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.9.1
 
+- The player now looks like one: large play/pause button, seek bar with elapsed and total time.
+- The list of playable pieces can be searched.
+- Pieces made of single page images get a proper title from the naming pattern instead of the name of the first image.
+- Status page: whatever is running right now is highlighted.
+- Fixed: the web server crashed when several page previews were rendered at the same time.
 - New: read-only MCP server, so that AI programs such as Claude can search your collection.
 - New: enter or remove the optional Anthropic API key under *Menu → Settings*.
 - Fixed two crashes when a slur or stem touches the right page edge.

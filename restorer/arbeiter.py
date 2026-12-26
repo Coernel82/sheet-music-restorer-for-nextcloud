@@ -515,6 +515,8 @@ class Arbeiter:
         if self.frei("ausfuhr") and db.hole(self.c, "pfade_neu", False):
             ausfuhr.ausfuehren(self.c, schnell=True)
         self.jetzt = "namen", 0
+        if self.frei("namen") and (n := umbenennen.bildtitel(self.c)):
+            log.info("%d Titel von Bildserien nach der Namensregel", n)
         if self.frei("namen") and (t := umbenennen.schritt(self.c, self.pruefe)):
             log.info("Dateinamen: %s", t)
             return 0

@@ -61,7 +61,11 @@
         const li = element('li');
         const t = vorgaenge[v.id] = {};
         const kopf = element('div', undefined, 'v-kopf');
-        kopf.append(element('b', v.name), t.zahl = element('span', undefined, 'v-zahl'));
+        t.zeile = li;
+        t.marke = element('span', T('Running'), 'v-marke');
+        const name = element('span', undefined, 'v-name');
+        name.append(element('b', v.name), t.marke);
+        kopf.append(name, t.zahl = element('span', undefined, 'v-zahl'));
         t.balken = element('div', undefined, 'v-balken');
         t.balken.setAttribute('role', 'progressbar');
         t.balken.setAttribute('aria-label', v.name);
@@ -77,6 +81,8 @@
       const t = vorgaenge[v.id];
       const prozent = T('{p}%', { p: v.prozent === 0 && v.erledigt ? T('under 1') : v.prozent });
       const menge = T('{done} of {total} {unit}', { done: zahl(v.erledigt), total: zahl(v.gesamt), unit: v.einheit });
+      t.zeile.classList.toggle('aktiv', !!v.aktiv);
+      t.marke.hidden = !v.aktiv;
       text(t.zahl, prozent + ' · ' + menge);
       t.balken.setAttribute('aria-valuenow', v.prozent);
       t.balken.setAttribute('aria-valuetext', prozent + ', ' + menge);

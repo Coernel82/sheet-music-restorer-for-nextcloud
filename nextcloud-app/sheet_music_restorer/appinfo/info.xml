@@ -24,7 +24,7 @@ The app itself never changes your sheet music.]]></description>
 - ein Stück per Link für 14 Tage teilen
 
 Die App selbst verändert keine Noten.]]></description>
-	<version>1.9.0</version>
+	<version>1.9.1</version>
 	<licence>agpl</licence>
 	<author>Cornelius Berger</author>
 	<namespace>SheetMusicRestorer</namespace>

@@ -8,11 +8,14 @@
 <div class="pruefraum">
 <aside class="seitenleiste player" aria-label="{{ T("Playback") }}">
   <h1 class="grund">{{ s['titel'] }}</h1>
+  <div class="geraet">
   <div class="tasten">
-    <button type="button" class="btn haupt" id="start" disabled title="{{ T("Start and pause (Space)") }}">{{ T("Loading …") }}</button>
-    <button type="button" class="btn" id="anfang" title="{{ T("To the beginning (Home)") }}">{{ T("To the beginning") }}</button>
+    <button type="button" class="haupt" id="start" disabled title="{{ T("Start and pause (Space)") }}">{{ T("Loading …") }}</button>
+    <button type="button" id="anfang" title="{{ T("To the beginning (Home)") }}">{{ T("To the beginning") }}</button>
   </div>
-  <p class="ort" id="ort" aria-live="off"></p>
+  <div class="zeitleiste"><span id="zeit">0:00</span><input type="range" id="lauf" min="0" max="1000" step="1" value="0" aria-label="{{ T("Position in the piece") }}"><span id="dauer">–:––</span></div>
+  <p class="ort" id="ort" aria-live="off">{{ T("Loading …") }}</p>
+  </div>
   <details id="mehr" open>
   <summary>{{ T("Tempo, key, volume") }}</summary>
   <label class="regler"><span>{{ T("Tempo") }}</span><output id="tempo-wert"></output><input type="range" id="tempo" min="30" max="200" step="1" value="92"></label>

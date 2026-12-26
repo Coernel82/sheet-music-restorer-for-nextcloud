@@ -7,6 +7,7 @@ import socket
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -454,10 +455,14 @@ def paar_rueckgaengig(paar_id):
 BREITEN = (160, 400, 1400)
 
 
+PDFIUM = threading.RLock()      # pdfium vertraegt keine gleichzeitigen Aufrufe: sonst stuerzt der ganze Server ab
+
+
 def bild_senden(funktion, *argumente):
     try:
         import bild
-        pfad = getattr(bild, funktion)(get_db(), *argumente)
+        with PDFIUM:
+            pfad = getattr(bild, funktion)(get_db(), *argumente)
         return send_file(pfad, max_age=60)
     except Exception as e:
         app.logger.warning("%s%s: %s", funktion, argumente, e)
@@ -685,7 +690,8 @@ def player_akkorde_pdf(stueck_id):
         abort(404)
     ziel = K.TEMP / "export" / str(stueck_id)
     ergebnis = ziel / "akkorde.pdf"
-    stand = akkordpdf.erzeuge(akkordpdf.vorlage(ordner, ziel / "vorlage.pdf"), akkorde, akkordpdf.lagen_laden(ordner), ergebnis)
+    with PDFIUM:
+        stand = akkordpdf.erzeuge(akkordpdf.vorlage(ordner, ziel / "vorlage.pdf"), akkorde, akkordpdf.lagen_laden(ordner), ergebnis)
     app.logger.info("Akkord-PDF %s: %s gesetzt, %s ohne Platz", stueck_id, stand["gesetzt"], stand["weggelassen"])
     return send_file(ergebnis, mimetype="application/pdf", as_attachment=True, download_name=T("{title} (chords).pdf", title=s["titel"]), max_age=0)
 
@@ -726,7 +732,8 @@ def aufbereitung_entscheiden(stueck_id):
         if wahl != "original":
             abort(400)
         try:
-            tausch.zurueck(c, stueck_id)
+            with PDFIUM:
+                tausch.zurueck(c, stueck_id)
         except ValueError as e:
             flash(str(e), "danger")
         else:

@@ -14,11 +14,14 @@ if ($_['innen']) {
 	<aside class="player" aria-label="<?php p($l->t('Playback')); ?>">
 		<?php if (!$_['innen']) { ?><a class="nb-zurueck" href="<?php p($_['zurueck']); ?>">‹ <?php p($l->t('Search')); ?></a><?php } ?>
 		<h1><?php p($_['titel']); ?></h1>
+		<div class="geraet">
 		<div class="tasten">
 			<button type="button" class="haupt" id="start" disabled title="<?php p($l->t('Play and pause (space bar)')); ?>"><?php p($l->t('Loading …')); ?></button>
 			<button type="button" id="anfang" title="<?php p($l->t('Back to the start (Home)')); ?>"><?php p($l->t('To the start')); ?></button>
 		</div>
-		<p class="ort" id="ort" aria-live="off"></p>
+		<div class="zeitleiste"><span id="zeit">0:00</span><input type="range" id="lauf" min="0" max="1000" step="1" value="0" aria-label="<?php p($l->t('Position in the piece')); ?>"><span id="dauer">–:––</span></div>
+		<p class="ort" id="ort" aria-live="off"><?php p($l->t('Loading …')); ?></p>
+		</div>
 		<details id="mehr" open>
 			<summary><?php p($l->t('Tempo, key, volume')); ?></summary>
 			<label class="regler"><span><?php p($l->t('Tempo')); ?></span><output id="tempo-wert"></output><input type="range" id="tempo" min="30" max="200" step="1" value="92"></label>

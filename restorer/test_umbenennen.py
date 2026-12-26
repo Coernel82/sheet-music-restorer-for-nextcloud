@@ -65,6 +65,23 @@ class Umbenennen(unittest.TestCase):
         k.post(f"/dateinamen/{i}", data={"name": "Mein/Name"}, headers=KOPF)
         self.assertEqual(self.dateien(), ["Musical/Joseph/Mein-Name.pdf"])
 
+    def test_titel_von_bildserien(self):
+        """Seitenbilder heissen nur nach dem Musical, der Ordner nennt das Lied"""
+        o = ORT / "Noten" / "Musical/Elisabeth/Songbook/Elisabeth - Wie du"
+        o.mkdir(parents=True)
+        for n in (1, 2, 3):
+            (o / f"Elisabeth - _000{n}.jpg").write_bytes(b"bild%d" % n)
+            os.utime(o / f"Elisabeth - _000{n}.jpg", (1e9, 1e9))
+            tausch.erstellt_am(o / f"Elisabeth - _000{n}.jpg", 1e9)
+        with mock.patch.object(bestand, "bild_daten", lambda x: (3, 0, 200)):
+            bestand.inventur(self.c)
+        titel = lambda: self.c.execute("SELECT titel FROM stueck").fetchone()[0]
+        self.assertEqual(titel(), "Elisabeth")
+        self.assertEqual(U.bildtitel(self.c), 1)
+        self.assertTrue(titel().startswith("Wie du – Elisabeth"), titel())
+        self.assertEqual(U.bildtitel(self.c), 0)
+        self.assertEqual(len(list(o.glob("Elisabeth - _000*.jpg"))), 3)       # die Dateien bleiben, wie sie sind
+
     def test_nichts_ueberschreiben(self):
         i = self.lege(r"Pop\A.pdf")
         self.lege(r"Pop\B.pdf")

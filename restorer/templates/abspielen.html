@@ -1,12 +1,19 @@
 {% extends "base.html" %}
 {% block title %}{{ T("Player") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
-{% block seite %}{{ T("Player") }}{% endblock %}
+{% block seite %}{{ T("Listen") }}{% endblock %}
 
 {% block content %}
 <h1 class="nur-sr">{{ T("Play sheet music") }}</h1>
 <p class="text-muted small auflauf">{{ T("Prototype: plays the recognised music while a line moves along the page. {n} piece so far.", n=stuecke|length) if stuecke|length == 1 else T("Prototype: plays the recognised music while a line moves along the page. {n} pieces so far.", n=stuecke|length) }}</p>
 {% if not stuecke %}<p class="leer">{{ T("No piece is ready to play yet.") }}</p>{% endif %}
-<div class="karten">
+{% if stuecke %}
+<div class="suchzeile" role="search"><div class="suchfeld">
+  <svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg>
+  <input type="search" id="filter-q" aria-label="{{ T("Search by title or folder") }}" placeholder="{{ T("Search by title or folder") }}" autocomplete="off" autofocus>
+</div></div>
+<p class="leer" id="filter-leer" role="status" hidden>{{ T("No playable piece matches.") }}</p>
+{% endif %}
+<div class="karten" id="filter-liste">
 {% for s in stuecke %}
   <a class="card paarkarte" href="{{ url_for('player', stueck_id=s['stueck']) }}">
     <div class="minis">
@@ -17,9 +24,10 @@
     <div class="card-body">
       <p class="mb-0 fw-semibold">{{ s['titel'] or T("(no title)") }}</p>
       <p class="mb-0 text-muted small">{{ s['ordner'] or '' }} · {{ T("{n} page", n=s['seiten']) if s['seiten'] == 1 else T("{n} pages", n=s['seiten']) }}</p>
-      <p class="mb-0 mt-1"><span class="badge bg-success">{{ T("Play") }}</span></p>
+      <p class="mb-0 mt-1"><span class="spielzeichen"><svg class="ico" aria-hidden="true"><use href="#i-spielen"/></svg>{{ T("Play") }}</span></p>
     </div>
   </a>
 {% endfor %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='listenfilter.js') }}"></script>{% endblock %}

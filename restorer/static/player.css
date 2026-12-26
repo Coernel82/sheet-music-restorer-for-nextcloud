@@ -3,8 +3,30 @@
 .player > h1 { font-size: var(--fs-lg); margin: 0 !important; overflow-wrap: anywhere; }
 .player summary { cursor: pointer; font-size: var(--fs-sm); color: var(--muted); min-height: 28px; display: list-item; }
 .player input { min-width: 0; box-sizing: border-box; margin-inline: 0; }
-.player .tasten { display: flex; gap: 8px; flex-wrap: wrap; }
-.player .haupt { background: var(--accent); color: var(--accent-ink); font-weight: 600; min-width: 96px; }
+.player .geraet { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.player .geraet > * { margin: 0; }
+/* Die Beschriftung bleibt fuer Vorleseprogramme im Knopf, zu sehen ist das Zeichen */
+.player .tasten { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.player .tasten button { display: grid; place-items: center; align-content: center; line-height: 0; box-sizing: border-box; padding: 0; border-radius: 50%; font-size: 0; cursor: pointer; }
+.player .tasten button::before { content: ""; background: currentColor; }
+.player .tasten #anfang { grid-area: 1 / 1; justify-self: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; border: 0; background: none; color: inherit; }
+.player .tasten #anfang::before { width: 18px; height: 18px; clip-path: polygon(0 0, 17% 0, 17% 46%, 100% 0, 100% 100%, 17% 54%, 17% 100%, 0 100%); }
+.player .tasten .haupt { grid-area: 1 / 2; width: 68px; min-width: 68px; height: 68px; min-height: 68px; border: 0; background: var(--accent); color: var(--accent-ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .28); opacity: 1; }
+.player .haupt::before { width: 26px; height: 30px; margin-left: 6px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.player .haupt.laeuft::before { width: 24px; height: 28px; margin-left: 0; clip-path: polygon(0 0, 34% 0, 34% 100%, 66% 100%, 66% 0, 100% 0, 100% 100%, 0 100%); }
+.player .haupt:disabled { cursor: default; }
+.player .haupt:disabled::before { width: 28px; height: 28px; margin: 0; box-sizing: border-box; clip-path: none; background: none; border: 3px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: player-dreh 1s linear infinite; }
+.player .haupt.kaputt::before { width: 24px; height: 24px; border: 0; background: currentColor; clip-path: polygon(12% 0, 50% 38%, 88% 0, 100% 12%, 62% 50%, 100% 88%, 88% 100%, 50% 62%, 12% 100%, 0 88%, 38% 50%, 0 12%); animation: none; }
+@keyframes player-dreh { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .player .haupt:disabled::before { animation: none; } }
+.player .zeitleiste { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.player .zeitleiste input { width: 100%; min-height: 28px; accent-color: var(--accent); }
+.player .geraet .ort { text-align: center; }
+@media (max-width: 899px) {
+  .player .geraet { grid-template-columns: auto 1fr; gap: 0 12px; padding: 8px 12px; align-items: center; }
+  .player .tasten { grid-template-columns: auto auto; gap: 4px; grid-row: 1 / 3; }
+  .player .tasten .haupt { width: 56px; min-width: 56px; height: 56px; min-height: 56px; }
+}
 .player .regler { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; font-size: var(--fs-sm); }
 .player .regler input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); min-height: 28px; }
 .player .regler output { color: var(--muted); font-variant-numeric: tabular-nums; }

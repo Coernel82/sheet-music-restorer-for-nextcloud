@@ -1,6 +1,7 @@
 """Dateien nach der Regel aus namen.py umbenennen: Titel – Musical, Film oder Interpret – Komponist [Fassung].pdf
 Nur der Dateiname, nie der Ordner; jedes Stueck hoechstens einmal von selbst; jederzeit zurueck (Seite "Dateinamen").
 Was unsicher ist, behaelt seinen Namen und steht dort mit Vorschlag."""
+import hashlib
 import logging
 import os
 import re
@@ -50,6 +51,31 @@ def planen(c, pruefe=lambda: None):
             i, os.path.join(z["ordner"], z["alt"]), z["neu"], r["sicherheit"], r["konflikt"] or r["grund"], stand, time.time()))
     c.commit()
     return len(dran)
+
+
+def bildtitel(c):
+    """Stuecke aus einzelnen Seitenbildern heissen in den Listen nach derselben Regel wie PDFs; die Bilddateien behalten ihre Namen.
+    Vorher zaehlte nur der Name des ersten Bildes, und der nennt oft bloss das Musical ("Elisabeth - _0031.jpg"). -> Anzahl geaenderter Titel"""
+    stand = lambda: hashlib.sha1(repr([tuple(r) for r in c.execute(
+        "SELECT s.id,s.schluessel,s.titel,l.titel,l.komponist FROM stueck s LEFT JOIN liedtext l ON l.stueck=s.id"
+        " WHERE s.art='bild' AND s.status NOT IN('fehlt','verschoben') ORDER BY s.id")]).encode()).hexdigest()
+    if db.hole(c, "bildtitel") == stand():
+        return 0
+    war = {r[0]: r[1] for r in c.execute("SELECT id,titel FROM stueck WHERE art='bild'")}
+    n = 0
+    for z in namen.alle(namen.lesen(K.DB), str(K.NOTEN)):
+        i, p = z["s"]["id"], z["p"]
+        if i not in war or p["sicherheit"] < 1 or z["konflikt"]:
+            continue
+        neu = namen.zusammen(p["titel"], p["neben"], p["komp"], p["klammer"], "", namen.MAX_BYTES)
+        if neu and neu != war[i]:
+            c.execute("UPDATE stueck SET titel=? WHERE id=?", (neu, i))
+            n += 1
+    c.commit()
+    db.setze(c, "bildtitel", stand())
+    if n:
+        db.setze(c, "pfade_neu", True)                                   # die App soll die neuen Titel kennen
+    return n
 
 
 def aendern(c, sid, neu):

@@ -155,8 +155,9 @@ def zaehlen(c, aufbereitet, spielbar, jetzt):
     return aus
 
 
-def taetigkeit(c, jetzt, laeuft):
-    """-> {Zeile: was gerade passiert}, aus den Meldungen von Arbeitsprozess und Aufbereitung"""
+def taetigkeit(c, jetzt, laeuft, ruht=None):
+    """-> {Zeile: was gerade passiert}, aus den Meldungen von Arbeitsprozess und Aufbereitung; in die Menge ruht kommen Zeilen, die nur warten"""
+    ruht = set() if ruht is None else ruht
     aus = {}
     stueck = lambda i: c.execute("SELECT titel,seiten,sammelband,vektor FROM stueck WHERE id=?", (i,)).fetchone()
     name = lambda t: (t or "").replace("_", " ")
@@ -178,9 +179,12 @@ def taetigkeit(c, jetzt, laeuft):
     st = db.hole(c, "auf_stand") or {}
     if not db.hole(c, "aufbereiten", False):
         aus["aufbereitung"] = T("Switched off")
+        ruht.add("aufbereitung")
     elif jetzt - st.get("am", 0) > 3900:            # laengste Zeit ohne Meldung, wie auf der Seite Aufbereitung
         aus["aufbereitung"] = T("Not running right now")
+        ruht.add("aufbereitung")
     elif st.get("warten"):
+        ruht.add("aufbereitung")
         aus["aufbereitung"] = gruende.zeigen(st["warten"]) if st["warten"].startswith("Alles") else T("Waiting: {reason}", reason=gruende.zeigen(st["warten"]))
     elif st.get("stueck"):
         # derselbe Prozess misst zwischendurch Stuecke fuer den Player; seine Seitenzahlen gelten dann noch dem vorigen Stueck
@@ -193,8 +197,9 @@ def taetigkeit(c, jetzt, laeuft):
             gemessen = s and (s["vektor"] or c.execute("SELECT 1 FROM auf_lauf WHERE stueck=? AND stand='ausgelassen'", (st["stueck"],)).fetchone())
             if gemessen:
                 aus.setdefault("player", T("{title}, being measured", title=name(st.get("titel"))))
-    if not db.hole(c, "raender_ausblenden", False) and not db.hole(c, "inhaltsverzeichnis", False):
-        aus.setdefault("raender", T("Switched off"))
+    if not db.hole(c, "raender_ausblenden", False) and not db.hole(c, "inhaltsverzeichnis", False) and "raender" not in aus:
+        aus["raender"] = T("Switched off")
+        ruht.add("raender")
     return aus
 
 
@@ -204,13 +209,15 @@ def holen(c, aufbereitet, spielbar, laeuft):
     alt = _merk.get(schluessel)
     if not alt or jetzt - alt[0] > MERKEN_S:
         alt = _merk[schluessel] = (jetzt, zaehlen(c, aufbereitet, spielbar, jetzt))
-    was = taetigkeit(c, jetzt, laeuft)
+    ruht = set()
+    was = taetigkeit(c, jetzt, laeuft, ruht)
     aus = []
     for z in alt[1]:
         if not z["gesamt"]:
             continue
         t = was.get(z["id"])
+        aktiv = bool(t) and z["id"] not in ruht
         if not t:
             t = T("Finished") if z["erledigt"] >= z["gesamt"] else T("Not its turn right now") if laeuft else T("Stopped")
-        aus.append(dict(z, jetzt=t))
+        aus.append(dict(z, jetzt=t, aktiv=aktiv))
     return aus

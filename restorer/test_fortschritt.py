@@ -76,6 +76,13 @@ class Fortschritt(unittest.TestCase):
         t = F.taetigkeit(c, jetzt, True)
         self.assertEqual(t["player"], "Sauber, wird vermessen")
         self.assertNotIn("aufbereitung", t)
+        # was nur wartet, wird auf der Statusseite nicht hervorgehoben
+        db.setze(c, "auf_stand", dict(warten="Akku", am=jetzt))
+        ruht = set()
+        t = F.taetigkeit(c, jetzt, True, ruht)
+        self.assertIn("aufbereitung", ruht)
+        self.assertIn("einzel", t)
+        self.assertNotIn("einzel", ruht)
 
     def test_restdauer(self):
         jetzt = 1_000_000

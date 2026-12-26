@@ -210,6 +210,18 @@ dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; }
 .v-zahl { font-variant-numeric: tabular-nums; font-weight: 600; }
 .v-balken { height: 8px; margin: var(--s1) 0; border-radius: var(--r-pill); overflow: hidden; background: var(--surface-3); }
 .v-balken i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); }
+/* was gerade laeuft, hebt sich ab; der Rest tritt zurueck */
+.v-name { display: inline-flex; align-items: center; gap: var(--s2); }
+.vorgaenge li:not(.aktiv) .v-balken i { opacity: .5; }
+.vorgaenge li.aktiv { margin: var(--s2) 0; padding: var(--s3); border: 1px solid var(--accent); border-left-width: 5px; border-radius: 10px; background: var(--accent-soft); }
+.vorgaenge li.aktiv + li { border-top-color: transparent; }
+.vorgaenge li.aktiv + li.aktiv { border-top-color: var(--accent); }
+.vorgaenge li.aktiv .v-jetzt { font-weight: 600; }
+.v-marke { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px 1px 8px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font-size: var(--fs-xs); font-weight: 600; }
+.v-marke[hidden] { display: none; }
+.v-marke::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: v-puls 1.6s ease-in-out infinite; }
+@keyframes v-puls { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .v-marke::before { animation: none; } }
 progress { display: block; width: 100%; height: 6px; margin: var(--s1) 0 var(--s4); border: 0; border-radius: var(--r-pill); overflow: hidden; background: var(--surface-3); appearance: none; -webkit-appearance: none; }
 progress::-webkit-progress-bar { background: var(--surface-3); }
 progress::-webkit-progress-value { background: var(--accent); border-radius: var(--r-pill); }
@@ -466,3 +478,9 @@ body.vollbild #toasts { bottom: 92px; }
 .hilfe h3 { margin: 28px 0 8px; font-size: 1.25rem; }
 .hilfe h4 { margin: 14px 0 4px; font-size: 1rem; }
 .hilfe li { margin: 6px 0; }
+
+/* Play-Marke in der Liste der abspielbaren Stuecke */
+.spielzeichen { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: var(--fs-sm); }
+.spielzeichen .ico { fill: currentColor; }
+#filter-liste { margin-top: var(--s4); }
+#filter-liste > [hidden] { display: none; }

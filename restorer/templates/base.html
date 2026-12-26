@@ -14,6 +14,7 @@
 <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
   <symbol id="i-status" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6.5 5 13L17 12h4"/></symbol>
   <symbol id="i-duplikate" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="7.5" height="13" rx="1.5"/><rect x="14" y="5.5" width="7.5" height="13" rx="1.5"/><path d="M12 3v18"/></symbol>
+  <symbol id="i-hoeren" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.500zM20 14h-3v6h1.500a1.500 1.500 0 0 0 1.500-1.500z"/></symbol>
   <symbol id="i-spielen" viewBox="0 0 24 24"><path d="M7.5 5l11 7-11 7z"/></symbol>
   <symbol id="i-suche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3"/></symbol>
@@ -42,7 +43,7 @@
         ('index', T("Status"), 'status', ['index']),
         ('pruefen', T("Duplicates"), 'duplikate', ['pruefen', 'paar_ansicht']),
         ('aufbereitungen', T("Restoration"), 'diff', ['aufbereitungen', 'aufbereitung_ansicht']),
-        ('abspielen', T("Player"), 'spielen', ['abspielen', 'player']),
+        ('abspielen', T("Listen"), 'hoeren', ['abspielen', 'player']),
         ('suche_seite', T("Search"), 'suche', ['suche_seite', 'search', 'song_detail'])] %}
     <a href="{{ url_for(ziel) }}" aria-label="{{ text }}" title="{{ text }}" {% if request.endpoint in aktiv %}aria-current="page"{% endif %}>
       <svg class="ico" aria-hidden="true"><use href="#i-{{ symbol }}"/></svg><span>{{ text }}</span></a>

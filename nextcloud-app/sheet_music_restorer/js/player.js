@@ -16,7 +16,7 @@
     const r = await fetch(blaetter.dataset.spiel);
     if (!r.ok) throw new Error(r.status);
     daten = await r.json();
-  } catch { knopf.textContent = T('Not possible'); hinweis.textContent = T('The recognised music cannot be loaded.'); return; }
+  } catch { knopf.classList.add('kaputt'); knopf.textContent = T('Not possible'); $('ort').textContent = hinweis.textContent = T('The recognised music cannot be loaded.'); return; }
 
   // In der Nextcloud-App stehen die Seiten nicht im HTML, sondern in den Spieldaten
   if (!blaetter.children.length) (daten.blaetter || []).forEach(([b, h], i) => {
@@ -218,11 +218,23 @@
     naechste = noten.findIndex(n => n.ab >= b0 - .001); if (naechste < 0) naechste = noten.length;
     schlag = schlaege.findIndex(x => x[0] >= b0 - .001); if (schlag < 0) schlag = schlaege.length;
     planen(); clearInterval(uhr); uhr = setInterval(planen, 90);
-    knopf.textContent = T('Pause'); requestAnimationFrame(bild);
+    knopf.textContent = T('Pause'); knopf.classList.add('laeuft'); requestAnimationFrame(bild);
   };
-  const halt = () => { ort = jetzt(); spielt = false; clearInterval(uhr); still(); knopf.textContent = T('Play'); };
+  const halt = () => { ort = jetzt(); spielt = false; clearInterval(uhr); still(); knopf.textContent = T('Play'); knopf.classList.remove('laeuft'); };
   const umschalten = async () => { if (knopf.disabled) return; if (spielt) { halt(); zeichne(); } else { await ac.resume(); los(); } };
   const gehe = b => { const lief = spielt; if (lief) halt(); ort = Math.max(0, Math.min(ende, b)); zeichne(true); if (lief) los(); };
+
+  // ---- Zeitleiste
+  const lauf_ = $('lauf'), uhrzeit = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  let zieht = false, zeitText = '';
+  const zeigZeit = s => {
+    const ganz = sekunden(ende) / anteil, x = uhrzeit(s) + ' / ' + uhrzeit(ganz);
+    if (!zieht) lauf_.value = 1000 * s / ganz;
+    lauf_.style.setProperty('--teil', lauf_.value / 10 + '%');
+    if (x !== zeitText) { zeitText = x; $('zeit').textContent = uhrzeit(s); $('dauer').textContent = uhrzeit(ganz); lauf_.setAttribute('aria-valuetext', x); }
+  };
+  lauf_.addEventListener('input', () => { zieht = true; zeigZeit(lauf_.value / 1000 * sekunden(ende) / anteil); });
+  lauf_.addEventListener('change', () => { zieht = false; gehe(viertel(lauf_.value / 1000 * sekunden(ende))); });
 
   // ---- Strich
   const strich = document.createElement('div'), feld = document.createElement('div');
@@ -242,6 +254,7 @@
     feld.style.cssText = `left:${p[0][1] * 100}%;top:${t.o * 100}%;width:${(p[p.length - 1][1] - p[0][1]) * 100}%;height:${(t.u - t.o) * 100}%`;
     $('ort').textContent = T('Page {page} of {pages} · bar {bar} of {bars}', { page: t.seite + 1, pages: daten.seiten.length, bar: t.nr + 1, bars: gedruckt.length }) + (t.mal > 1 ? ' · ' + T('repeat') : '');
     zeigTempo(t);
+    if (!zieht) zeigZeit(sekunden(b) / anteil);
     const z = t.seite + '/' + t.system;
     if ((z !== zeile || springe) && $('folgen').checked) {
       const r = rolle.getBoundingClientRect(), bl = blatt.getBoundingClientRect(), oben = bl.top + t.o * bl.height - r.top, h = (t.u - t.o) * bl.height;
@@ -286,6 +299,6 @@
   if ((daten.fehlt || []).length) hinweis.textContent += ' ' + T('Could not be assigned reliably and skipped: {list}.', { list: daten.fehlt.join('; ') });
   if (unklar) hinweis.textContent += ' ' + (unklar === 1 ? T('In {n} bar the count does not add up; it may sound wrong there.', { n: unklar }) : T('In {n} bars the count does not add up; it may sound wrong there.', { n: unklar }));
   try { await laden(); knopf.disabled = false; knopf.textContent = T('Play'); }
-  catch { knopf.textContent = T('Not possible'); hinweis.textContent = T('The sounds cannot be loaded.'); }
+  catch { knopf.classList.add('kaputt'); knopf.textContent = T('Not possible'); $('ort').textContent = hinweis.textContent = T('The sounds cannot be loaded.'); }
   window.__player = { aus, jetzt: () => jetzt(), wann, get noten() { return noten; }, get takte() { return takte; }, gehe, ac, proben, spielt: () => spielt };   // für den Test
 })();
