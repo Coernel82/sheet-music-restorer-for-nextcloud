@@ -102,6 +102,12 @@ class Namen(unittest.TestCase):
         self.assertTrue(a["konflikt"] and b["konflikt"])
         self.assertEqual(a["sicherheit"], "niedrig")
 
+    def test_teilnummer_bleibt(self):
+        a, b = neu(st(1, r"Musical\Wicked\Wicked (Vocal Selections Part 1).pdf"), st(2, r"Musical\Wicked\Wicked (Vocal SelectionsPart 2).pdf"))
+        self.assertIn("Part 1", a["neu"])
+        self.assertIn("Part 2", b["neu"])
+        self.assertIn(("art", "Part 2"), [N.klammerwort("Part 2")])
+
     def test_kein_wort_geht_verloren(self):
         for n in ("Aida - Sinn fuer Stil - Elton John.pdf", "Sister_Act_2_-_Back_in_the_Habit.pdf", "Mezzo-Belter, Volume 1.pdf"):
             self.assertEqual(N.alle([st(1, "Diverse\\" + n)])[0]["verloren"], [], n)

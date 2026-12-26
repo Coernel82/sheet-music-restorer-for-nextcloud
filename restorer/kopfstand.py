@@ -2,10 +2,14 @@
   - jede Notenzeile beginnt links mit dem Schluessel (und dort steht mehr Tinte als vor dem Ende der Zeile)
   - links vor der Zeile stehen Klammer, Akkolade, Stimmnamen; rechts hinter dem Schlusstaktstrich nichts
   - Liedtext: Oberlaengen sind viel haeufiger als Unterlaengen
+  - reicht das nicht: die Texterkennung liest nur auf der richtig stehenden Seite viele Woerter
 (Die Halsregel taugt nicht: nach 180 Grad sieht ein Aufwaertshals wieder wie ein Abwaertshals aus.)
 
 Richtung: drehung = Grad GEGEN den Uhrzeigersinn, um die das Bild gedreht werden muss, damit es richtig steht (= np.rot90(bild, drehung // 90))."""
+import os
 import pathlib
+import re
+import subprocess
 import sys
 
 import cv2
@@ -17,6 +21,7 @@ import schluessel
 
 SICHER = .9
 DPI = 150                                  # darunter verschwinden Ober- und Unterlaengen
+TESS = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 FONTS = ("Bravura", "Leland", "MScore")
 
 
@@ -148,8 +153,14 @@ def merkmale(i):
     a = putzen.winkel(i, s)
     H, W = i.shape
     if abs(a) > .05:
-        i = cv2.warpAffine(i, cv2.getRotationMatrix2D((W / 2, H / 2), a, 1), (W, H), flags=cv2.INTER_LINEAR)
-    Z = zeilen(i, s)
+        g = cv2.warpAffine(i, cv2.getRotationMatrix2D((W / 2, H / 2), a, 1), (W, H), flags=cv2.INTER_LINEAR)
+        Z, Z0 = zeilen(g, s), zeilen(i, s)
+        if len(Z) >= len(Z0):                                        # sonst hat ein Scanbalken den Winkel verfaelscht
+            i = g
+        else:
+            Z = Z0
+    else:
+        Z = zeilen(i, s)
     M["zeilen"] = len(Z)
     if not Z:
         return M
@@ -194,6 +205,25 @@ def urteil(M):
     return seite < 0, round(float(wert), 2)
 
 
+def _woerter(g):
+    """Anzahl sicher gelesener Woerter"""
+    f = 2200 / max(g.shape)
+    g = cv2.resize(g, None, fx=f, fy=f, interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC)
+    try:
+        r = subprocess.run([TESS, "-", "-", "-l", "eng+deu", "--psm", "11", "tsv"], input=cv2.imencode(".png", g)[1].tobytes(), capture_output=True, timeout=60,
+                           creationflags=0x08000000, env=dict(os.environ, OMP_THREAD_LIMIT="1"))
+    except (OSError, subprocess.TimeoutExpired):
+        return 0
+    f = [z.split("\t") for z in r.stdout.decode("utf-8", "replace").splitlines()[1:]]
+    return sum(len(z) > 11 and float(z[10]) >= 80 and bool(re.fullmatch(r"[^\W\d_]{3,}[,.!?;:'-]*", z[11].strip())) for z in f)
+
+
+def _text_entscheidet(g):
+    """-> (kopfsteht, sicherheit); gemessen an 37 Seiten: richtig herum 7 bis 67 Woerter, kopfueber hoechstens 12"""
+    a, b = _woerter(g), _woerter(g[::-1, ::-1].copy())
+    return b > a, .95 if max(a, b) >= 8 and max(a, b) >= 2.5 * min(a, b) else 0.
+
+
 def drehung(grau, dpi):
     """-> (0 | 90 | 180 | 270, sicherheit). Unsicheres (< SICHER) nicht drehen"""
     vorher = cv2.getNumThreads()                                 # Aufrufer (Leseprogramm, Server) nicht dauerhaft bremsen
@@ -204,6 +234,10 @@ def drehung(grau, dpi):
     if quer and not M["zeilen"]:
         quer, M = False, merkmale(i)
     kopf, wert = urteil(M)
+    if wert < SICHER:
+        k, w = _text_entscheidet(np.rot90(grau).copy() if quer else grau)
+        if w:
+            kopf, wert = k, w
     cv2.setNumThreads(vorher)
     if quer:
         return (270 if kopf else 90), wert

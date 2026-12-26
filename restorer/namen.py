@@ -27,9 +27,9 @@ BILD = r"(?:jpe?g|tiff?|gif|png|bmp|xif)"
 BESETZUNG = re.compile(r"(?<![A-Za-z])((?=(?:Mz|Bar|[SATB]){3})S{0,4}(?:Mz)?A{0,4}T{0,3}(?:Bar)?B{0,3}[pz]?|satb|ssab|ssaa|ttbb)(?![A-Za-z])")
 # (Muster, Ersatz in der Klammer); Laengeres zuerst, Wortlaut des Ordnungsbegriffs bleibt
 FASSUNG = [(r"piano[\s\-]*conductor(?:'?s)?(?:\s*score)?|pc\s*score", "Piano Conductor Score"), (r"(?:complete\s+)?conductor(?:'?s)?(?:\s*score)?", "Conductor Score"),
-           (r"piano[\s/\-]*vocal\s*score", "Piano Vocal Score"), (r"piano[\s/\-]+vocal", "Piano Vocal"), (r"(?:broadway\s+)?vocal\s*score", "Vocal Score"), (r"vocal\s*sele(?:ct|to)i?ons?(?:\s*part\s*\d)?", "Vocal Selections"),
+           (r"piano[\s/\-]*vocal\s*score", "Piano Vocal Score"), (r"piano[\s/\-]+vocal", "Piano Vocal"), (r"(?:broadway\s+)?vocal\s*score", "Vocal Score"), (r"vocal\s*sele(?:ct|to)i?ons?", "Vocal Selections"),
            (r"vocal\s*book", "Vocal Book"), (r"complete\s+score", "Complete Score"), (r"full\s+(?:broadway\s+)?score", "Full Score"), (r"song[\s\-]?book", "Songbook"),
-           (r"klavierauszug", "Klavierauszug"), (r"piano\s+solo(?:'?s)?", "Piano Solo"), (r"selections", "Selections"), (r"\(?part\s*\d\)?$", None), (r"easy\s+piano", "Easy Piano"), (r"partitur", "Partitur"), (r"auszug$", "Auszug"), (r"teaser$", "Teaser"),
+           (r"klavierauszug", "Klavierauszug"), (r"piano\s+solo(?:'?s)?", "Piano Solo"), (r"selections", "Selections"), (r"\(?\s*part\s*\d\)?$", None), (r"easy\s+piano", "Easy Piano"), (r"partitur", "Partitur"), (r"auszug$", "Auszug"), (r"teaser$", "Teaser"),
            (r"pvg$", "PVG"), (r"act\s*(?:[1-3]|i{1,3})(?![a-z])", None), (r"(?<=- )a4$", "A4"), (r"the\s+score$", "Score"), (r"\(solo\)", "Solo"), (r"mit\s+akkorden(?:\s+ohne\s+rand)?", None), (r"\[score\]|\(score\)|(?<=\s)score$", "Score"), (r"\(noten\)", ""), (r"\((?:complete|komplett)\)", None)]
 SAMMEL = r"\((?:book|va)\)|(?<![A-Za-z])book\)?$"
 SPRACHE = [(r"\(?\b(?:deutsch|dt\.|german)\)?(?=\s*$)|\((?:deutsch|dt\.?)\)", "Deutsch"), (r"\(?\b(?:englisch|english)\)?(?=\s*$)", "Englisch")]
@@ -234,7 +234,7 @@ def angaben(stamm, ordner=""):
                 weg.append((m.group(), "Fuellwort"))
                 s = (s[:m.start()] + s[m.end():]).strip()
             else:
-                nimm(m, "art", wert or m.group().strip("()"), "Fassung")
+                nimm(m, "art", wert or m.group().strip("() "), "Fassung")
     while m := BESETZUNG.search(s):
         nimm(m, "besetzung", m.group(1).upper() if m.group(1).islower() else m.group(1), "Besetzung")
     if m := re.search(r"\+\s*(?:pno|piano|klavier)\b", s, re.I):

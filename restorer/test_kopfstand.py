@@ -1,4 +1,5 @@
 """Kuenstliche Faelle fuer kopfstand.py. Aufruf: python -m unittest test_kopfstand (im Ordner restorer)"""
+import pathlib
 import unittest
 
 import cv2
@@ -49,6 +50,15 @@ class Kopfstand(unittest.TestCase):
     def test_quer_beide_richtungen(self):
         self.pruefe(1)
         self.pruefe(3)
+
+    @unittest.skipUnless(pathlib.Path(kopfstand.TESS).is_file(), "Tesseract fehlt")
+    def test_liedtext_entscheidet(self):
+        """nur Woerter, keine Schluessel: die Notenschrift allein bleibt unsicher"""
+        g = np.full((1754, 1240), 255, np.uint8)
+        for j, t in enumerate(("walking down the road tonight", "every morning when the sun", "nobody knows where they are")):
+            cv2.putText(g, t, (120, 300 + 300 * j), cv2.FONT_HERSHEY_COMPLEX, 1.2, 0, 2, cv2.LINE_AA)
+        self.assertEqual(kopfstand.drehung(g, 150), (0, .95))
+        self.assertEqual(kopfstand.drehung(g[::-1, ::-1].copy(), 150), (180, .95))
 
     def test_ohne_noten_nie_sicher(self):
         for g in (np.full((1754, 1240), 255, np.uint8), np.zeros((80, 80), np.uint8), np.random.default_rng(1).integers(0, 255, (900, 700)).astype(np.uint8)):
