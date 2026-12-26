@@ -1,0 +1,66 @@
+<p>Der Noten-Restaurator liest alle Noten im Ordner „Noten“, macht sie durchsuchbar und bereitet Scans nach und nach auf. Gerechnet wird auf dem PC, gesucht und abgespielt überall dort, wo die Nextcloud läuft.</p>
+<p><strong>Das Wichtigste:</strong> Das Programm löscht keine Noten. Überzählige Dateien verschiebt es in einen eigenen Ordner, ersetzte Originale hebt es auf.</p>
+
+<h3 id="hinzufuegen">Noten hinzufügen</h3>
+<ol>
+<li>Datei in den Ordner „Noten“ oder einen Unterordner legen: in der Nextcloud hochladen, vom Handy aus oder direkt am PC. Mehr ist nicht nötig.</li>
+<li>Der PC sucht etwa alle zehn Minuten nach neuen Dateien. Steckt er gerade in einer langen Aufgabe, dauert es etwas länger. Ist er aus, geht es nach dem Einschalten weiter.</li>
+<li>Neue Noten kommen vor allen anderen dran. In der Suche stehen sie, sobald der PC sie erfasst und die Liste neu übertragen hat, meist am selben Tag.</li>
+</ol>
+<ul>
+<li><strong>Geeignet</strong> sind PDFs und Bilder (JPG, PNG, TIFF, GIF, BMP, WebP). Mehrere Bilder gelten als ein Stück, wenn sie im selben Ordner liegen, gleich heißen und nummeriert sind, zum Beispiel „Lied 1.jpg“ und „Lied 2.jpg“.</li>
+<li><strong>Noch nicht einsortieren?</strong> Ein Ordner, dessen Name mit „Eingang“ beginnt, bleibt in Ruhe: Dort wird gelesen, aber nichts verschoben, umbenannt oder ausgetauscht.</li>
+<li><strong>Dateinamen</strong> wie „cover“ oder „folder“ gelten als Titelbild und werden übergangen.</li>
+</ul>
+
+<h3 id="danach">Was danach von selbst passiert</h3>
+<ol>
+<li><strong>Lesen:</strong> Noten, Titel, Komponist und Liedtext werden erkannt.</li>
+<li><strong>Vergleichen:</strong> Gibt es das Stück schon? Siehe „Doppelte Noten“.</li>
+<li><strong>Weiße Ränder ausblenden</strong> und bei Sammelbänden ein Inhaltsverzeichnis ergänzen, wenn mehrere Lieder erkannt werden.</li>
+<li><strong>Umbenennen</strong> nach der Regel „Titel – Musical, Film oder Interpret – Komponist [Fassung]“. Ist der Vorschlag unsicher, bleibt der alte Name.</li>
+<li><strong>Scans aufbereiten:</strong> Noten werden sauber nachgezeichnet, Schatten und Flecken entfernt. Danach liest das Programm die alte und die neue Fassung und vergleicht sie. Nur wenn beide übereinstimmen, ersetzt die neue Fassung die Datei. Das dauert mehrere Minuten je Seite.</li>
+</ol>
+<p>Nicht nachgezeichnet werden Noten, die schon digital gesetzt sind, und Bände ab 51 Seiten. Handschriftliche Seiten werden nur sanft gesäubert. Stücke aus einzelnen Bilddateien werden aufbereitet, die Dateien selbst bleiben aber, wie sie sind.</p>
+<p>Der kleine Stern in der Trefferliste heißt „Aufbereitet“. Er verschwindet, sobald fast der ganze Bestand fertig ist.</p>
+
+<h3 id="doppelt">Doppelte Noten: was automatisch aussortiert wird</h3>
+<p>Aussortieren heißt: Die überzählige Datei wandert in den Ordner „_Duplicates“ und verschwindet aus der Suche. <strong>Gelöscht wird sie nicht.</strong></p>
+<h4>Automatisch, nur wenn es sicher ist</h4>
+<ul>
+<li>Beide Dateien sind vollkommen gleich.</li>
+<li>Es ist derselbe Druck: Alle Seiten wurden verglichen, keine fehlt und keine hat zusätzliche Eintragungen. Die bessere Fassung bleibt.</li>
+<li>Die Datei gab es schon einmal, zum Beispiel als Original einer inzwischen aufbereiteten Fassung. Das erkennt das Programm auch, wenn das Original längst gelöscht ist.</li>
+</ul>
+<h4>Nie automatisch</h4>
+<ul>
+<li>Auf einer Fassung steht etwas Handschriftliches oder sonst Zusätzliches.</li>
+<li>Andere Sprache, Tonart, Besetzung oder ein anderes Arrangement.</li>
+<li>Seiten fehlen, sind beschädigt oder weichen ab.</li>
+<li>Eine der Dateien liegt in einem „Eingang“-Ordner.</li>
+<li>Das Programm ist sich nicht sicher. Dann wartet das Paar am PC unter „Duplikate“ auf eine Entscheidung.</li>
+</ul>
+
+<h3 id="loeschen">Wann wird wirklich gelöscht?</h3>
+<ul>
+<li><strong>Vom Programm: nie.</strong> Auch „_Duplicates“ und das Archiv der Originale leert es nicht.</li>
+<li><strong>Von Hand:</strong> Wer eine Datei in der Nextcloud oder am PC löscht, löscht sie für alle, die den Ordner teilen. Sie verschwindet dann auch aus der Suche. In der Nextcloud liegt sie zunächst unter „Gelöschte Dateien“ und lässt sich dort eine Zeit lang zurückholen.</li>
+<li>Der Ordner „_SheetMusicRestorer“ gehört dem Programm. Bitte dort nichts ändern.</li>
+</ul>
+
+<h3 id="zurueck">Etwas rückgängig machen</h3>
+<p>Das geht am PC im Programm Noten-Restaurator:</p>
+<ul>
+<li><strong>Aussortierte Datei zurückholen:</strong> „Duplikate“, dort das entschiedene Paar öffnen und „Rückgängig“ wählen.</li>
+<li><strong>Original statt aufbereiteter Fassung:</strong> „Aufbereitung“, Reiter „Erledigt“, „Original zurückholen“. Dafür muss das Original noch im Archiv auf dem PC liegen.</li>
+<li><strong>Alten Dateinamen zurück:</strong> Menü, „Dateinamen“.</li>
+</ul>
+
+<h3 id="nutzen">Suchen, abspielen, teilen</h3>
+<ul>
+<li><strong>Suche:</strong> nach Titel, Komponist, Ordner oder Liedtext. Unter „Filter“ geht es auch nach dem Melodieanfang; die Tonart ist dabei egal.</li>
+<li><strong>Player:</strong> spielt vorbereitete Stücke ab, ein Strich läuft in den Noten mit. Es kommen laufend Stücke dazu.</li>
+<li><strong>Akkorde:</strong> Bei Noten ohne gedruckte Akkorde kann der Player welche vorschlagen. Bitte vor dem Spielen prüfen.</li>
+<li><strong>Teilen</strong> (in der Nextcloud): gibt genau diese eine Datei frei, ohne andere Angabe für 14 Tage. Danach endet die Freigabe von selbst.</li>
+</ul>
+<p>Das Lesen und Aufbereiten macht ein Programm, kein Mensch. Fehler sind selten, aber möglich. Wirkt eine Stelle falsch, hilft der Vergleich mit dem Original.</p>

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ T("Status") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block seite %}{{ T("Status") }}{% endblock %}
+
+{% block content %}
+<h1 class="nur-sr">{{ T("Status") }}</h1>
+<div id="warnung" class="alert alert-danger d-flex align-items-center gap-3" role="alert" hidden>
+  <div><strong>{{ T("The worker process is not running.") }}</strong> <span id="warnung-text"></span></div>
+  <button type="button" class="btn btn-primary" id="starten">{{ T("Start") }}</button>
+</div>
+<div id="meldung" class="alert alert-info" role="status" hidden></div>
+
+<div class="betrieb">
+  <div class="segs gross" role="group" aria-label="{{ T("Operating mode") }}">
+    <button type="button" data-modus="auto" aria-pressed="false">{{ T("Automatic") }} <small>{{ T("1 CPU, all when idle") }}</small></button>
+    <button type="button" data-modus="jetzt" aria-pressed="false">{{ T("Full power") }}</button>
+    <button type="button" data-modus="pause" aria-pressed="false">{{ T("Pause") }}</button>
+  </div>
+  <p class="text-muted small mb-0">{{ T("Automatic mode always runs. While you use the computer, it takes only one CPU.") }}</p>
+</div>
+
+<div class="status-raster">
+  <section class="card breit" aria-labelledby="u-fortschritt">
+    <div class="card-body">
+      <h2 id="u-fortschritt">{{ T("Progress") }}</h2>
+      <ul id="vorgaenge" class="vorgaenge"><li class="text-muted">{{ T("Loading data …") }}</li></ul>
+    </div>
+  </section>
+
+  <section class="card breit">
+    <div class="card-body jetzt">
+      <div>
+        <div class="phasenzeile"><h2 id="phase">{{ T("Loading data …") }}</h2><span class="badge" id="cpus" hidden></span></div>
+        <p id="grund" class="text-muted"></p>
+        <p id="titel" class="fw-semibold text-break"></p>
+        <p id="seit" class="small text-muted mb-0"></p>
+      </div>
+      <a id="vorschau-link" target="_blank" rel="noopener" hidden><img id="vorschau" class="papier" alt="{{ T("Page being read") }}"></a>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-body">
+      <h3>{{ T("Music reading in detail") }}</h3>
+      <label for="b-einzel">{{ T("Single pieces") }} <span id="t-einzel" class="text-muted"></span></label>
+      <progress id="b-einzel" max="1" value="0"></progress>
+      <label for="b-sammel">{{ T("Collections") }} <span id="t-sammel" class="text-muted"></span></label>
+      <progress id="b-sammel" max="1" value="0"></progress>
+      <dl class="werte">
+        <dt>{{ T("Pages read") }}</dt><dd id="s-gesamt">–</dd>
+        <dt>{{ T("of those in the last hour") }}</dt><dd id="s-stunde">–</dd>
+        <dt>{{ T("Seconds per page") }}</dt><dd id="s-sek">–</dd>
+        <dt>{{ T("Time left (computing time only, estimated)") }}</dt><dd id="s-rest">–</dd>
+        <dt>{{ T("Piece openings captured") }}</dt><dd id="a-anfaenge">–</dd>
+        <dt>{{ T("Lyrics/titles captured") }}</dt><dd id="a-texte">–</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card" id="lieder" hidden>
+    <div class="card-body">
+      <h3>{{ T("Songs in collections") }}</h3>
+      <label for="b-lieder">{{ T("Volumes") }} <span id="t-lieder" class="text-muted"></span></label>
+      <progress id="b-lieder" max="1" value="0"></progress>
+      <label for="b-liederseiten">{{ T("Pages") }} <span id="t-liederseiten" class="text-muted"></span></label>
+      <progress id="b-liederseiten" max="1" value="0"></progress>
+      <dl class="werte">
+        <dt>{{ T("Songs found") }}</dt><dd id="l-lieder">–</dd>
+        <dt>{{ T("Time left (estimated)") }}</dt><dd id="l-rest">–</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-body">
+      <h3>{{ T("Results") }}</h3>
+      <dl class="werte">
+        <dt><a href="{{ url_for('pruefen', tab='duplikate') }}">{{ T("Open duplicates") }}</a></dt><dd id="u-dup_offen">–</dd>
+        <dt><a href="{{ url_for('pruefen', tab='entschieden') }}">{{ T("Decided duplicates") }}</a></dt><dd id="u-dup_entschieden">–</dd>
+        <dt><a href="{{ url_for('pruefen', tab='grenzfaelle') }}">{{ T("Open borderline cases") }}</a></dt><dd id="u-grenz_offen">–</dd>
+        <dt>{{ T("of those waiting for AI") }}</dt><dd id="u-grenz_ki">–</dd>
+        <dt><a href="{{ url_for('pruefen', tab='fassungen') }}">{{ T("Other versions") }}</a></dt><dd id="u-fassung_offen">–</dd>
+        <dt>{{ T("Lyrics check pending") }}</dt><dd id="u-pruefung">–</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-body">
+      <h3>{{ T("Library and AI") }}</h3>
+      <dl class="werte">
+        <dt>{{ T("Last inventory") }}</dt><dd id="i-inventur">–</dd>
+        <dt>{{ T("Last weekly snapshot") }}</dt><dd id="i-wochenstand">–</dd>
+        <dt>{{ T("AI key present") }}</dt><dd id="i-schluessel">–</dd>
+        <dt>{{ T("AI cost / limit") }}</dt><dd id="i-kosten">–</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-body">
+      <h3>{{ T("Errors") }} <span id="fehler-zahl" class="badge bg-secondary">0</span></h3>
+      <ul id="fehler" class="liste" tabindex="0" aria-label="{{ T("Error list") }}"></ul>
+    </div>
+  </section>
+
+  <section class="card breit">
+    <div class="card-body">
+      <h3>{{ T("Recent events") }}</h3>
+      <ul id="ereignisse" class="liste" tabindex="0" aria-label="{{ T("Event list") }}"></ul>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='status.js') }}"></script>{% endblock %}

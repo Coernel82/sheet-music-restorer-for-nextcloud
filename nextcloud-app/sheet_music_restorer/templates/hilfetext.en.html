@@ -1,0 +1,66 @@
+<p>Sheet Music Restorer reads all the sheet music in your sheet music folder, makes it searchable and gradually restores scans. The PC does the computing; you can search and play wherever your Nextcloud runs.</p>
+<p><strong>Most important:</strong> The program does not delete any sheet music. It moves surplus files to a folder of their own and keeps the originals it replaces.</p>
+
+<h3 id="hinzufuegen">Adding sheet music</h3>
+<ol>
+<li>Put the file into your sheet music folder or one of its subfolders: upload it to your Nextcloud, from your phone or directly on the PC. That is all you need to do.</li>
+<li>The PC looks for new files about every ten minutes. If it is busy with a long task, it takes a little longer. If it is switched off, it carries on once you turn it on.</li>
+<li>New sheet music is processed before everything else. It appears in the search as soon as the PC has recorded it and transferred the list again, usually the same day.</li>
+</ol>
+<ul>
+<li><strong>Suitable files</strong> are PDFs and images (JPG, PNG, TIFF, GIF, BMP, WebP). Several images count as one piece if they are in the same folder, have the same name and are numbered, for example “Song 1.jpg” and “Song 2.jpg”.</li>
+<li><strong>Not ready to file it yet?</strong> A folder whose name starts with “Inbox” is left alone: its contents are read, but nothing is moved, renamed or replaced.</li>
+<li><strong>File names</strong> such as “cover” or “folder” count as cover art and are skipped.</li>
+</ul>
+
+<h3 id="danach">What happens next by itself</h3>
+<ol>
+<li><strong>Reading:</strong> music, title, composer and lyrics are recognised.</li>
+<li><strong>Comparing:</strong> is the piece already there? See “Duplicate sheet music”.</li>
+<li><strong>Hiding white margins</strong>, and adding a table of contents to collections when several songs are recognised.</li>
+<li><strong>Renaming</strong> to the pattern “Title – musical, film or performer – composer [version]”. If the suggestion is uncertain, the old name stays.</li>
+<li><strong>Restoring scans:</strong> the music is cleanly redrawn, and shadows and stains are removed. The program then reads the old and the new version and compares them. Only if both agree does the new version replace the file. This takes several minutes per page.</li>
+</ol>
+<p>Sheet music that is already digitally typeset and volumes of 51 pages or more are not redrawn. Handwritten pages are only cleaned gently. Pieces made of separate image files are restored, but the files themselves stay as they are.</p>
+<p>The small star in the results list means “Restored”. It disappears once almost the whole library is finished.</p>
+
+<h3 id="doppelt">Duplicate sheet music: what is set aside automatically</h3>
+<p>Setting aside means that the surplus file moves to the “_Duplicates” folder and disappears from the search. <strong>It is not deleted.</strong></p>
+<h4>Automatically, only when it is certain</h4>
+<ul>
+<li>The two files are completely identical.</li>
+<li>It is the same print: all pages have been compared, none is missing and none has extra markings. The better version is kept.</li>
+<li>The file existed before, for example as the original of a version that has since been restored. The program recognises this even if the original was deleted long ago.</li>
+</ul>
+<h4>Never automatically</h4>
+<ul>
+<li>One version has something handwritten or otherwise additional on it.</li>
+<li>Different language, key, instrumentation or arrangement.</li>
+<li>Pages are missing, damaged or different.</li>
+<li>One of the files is in an “Inbox” folder.</li>
+<li>The program is not sure. The pair then waits on the PC under “Duplicates” for your decision.</li>
+</ul>
+
+<h3 id="loeschen">When is something really deleted?</h3>
+<ul>
+<li><strong>By the program: never.</strong> It does not empty “_Duplicates” or the archive of originals either.</li>
+<li><strong>By hand:</strong> if you delete a file in your Nextcloud or on the PC, you delete it for everyone who shares the folder. It then disappears from the search too. In Nextcloud it first goes to “Deleted files”, where you can get it back for a while.</li>
+<li>The “_SheetMusicRestorer” folder belongs to the program. Please do not change anything in it.</li>
+</ul>
+
+<h3 id="zurueck">Undoing something</h3>
+<p>You do this on the PC in Sheet Music Restorer:</p>
+<ul>
+<li><strong>Get back a file that was set aside:</strong> go to “Duplicates”, open the decided pair and choose “Undo”.</li>
+<li><strong>Original instead of the restored version:</strong> “Restoration”, tab “Done”, “Get the original back”. The original must still be in the archive on the PC.</li>
+<li><strong>Get an old file name back:</strong> menu, “File names”.</li>
+</ul>
+
+<h3 id="nutzen">Search, play, share</h3>
+<ul>
+<li><strong>Search:</strong> by title, composer, folder or lyrics. Under “Filters” you can also search by opening melody; the key does not matter.</li>
+<li><strong>Player:</strong> plays prepared pieces while a line moves along the music. More pieces are added all the time.</li>
+<li><strong>Chords:</strong> for music without printed chords, the player can suggest some. Please check them before you play.</li>
+<li><strong>Share</strong> (in Nextcloud): shares exactly this one file, for 14 days unless you choose otherwise. After that the share ends by itself.</li>
+</ul>
+<p>A program does the reading and restoring, not a person. Mistakes are rare but possible. If a passage looks wrong, compare it with the original.</p>

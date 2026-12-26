@@ -1,0 +1,122 @@
+#sheet_music_restorer { width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; background: var(--color-main-background); color: var(--color-main-text); border-radius: inherit; }
+#sheet_music_restorer [hidden] { display: none !important; }
+#sheet_music_restorer .nb-seite { max-width: 1200px; margin: 0 auto; padding: 12px 12px 80px; }
+#sheet_music_restorer button, #sheet_music_restorer input, #sheet_music_restorer select { margin: 0; min-height: 44px; font-size: 16px; }
+#sheet_music_restorer button { touch-action: manipulation; }
+#sheet_music_restorer .nb-zeile { display: flex; gap: 8px; }
+#sheet_music_restorer #nb-form { max-width: 52rem; margin: 0 auto; }
+#sheet_music_restorer #nb-q { flex: 1; min-width: 0; height: 48px; }
+#sheet_music_restorer #nb-filterknopf { flex: none; height: 48px; display: flex; align-items: center; gap: 6px; }
+#sheet_music_restorer #nb-filterzahl { min-width: 20px; border-radius: 10px; background: var(--color-primary-element); color: var(--color-primary-element-text); font-size: 12px; line-height: 20px; }
+#sheet_music_restorer .nb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#sheet_music_restorer #nb-aktiv { justify-content: center; margin-top: 8px; }
+#sheet_music_restorer .nb-chip { display: inline-flex; align-items: center; max-width: 100%; padding-left: 14px; border-radius: 22px; background: var(--color-primary-element-light); color: var(--color-primary-element-light-text); overflow-wrap: anywhere; }
+#sheet_music_restorer .nb-chip button { flex: none; width: 44px; border: 0; background: none; color: inherit; font-size: 20px; }
+#sheet_music_restorer details { margin-top: 12px; }
+#sheet_music_restorer summary { display: list-item; min-height: 44px; line-height: 44px; font-weight: bold; cursor: pointer; }
+#sheet_music_restorer h4 { margin: 8px 0 4px; font-size: 13px; color: var(--color-text-maxcontrast); }
+#sheet_music_restorer .nb-tag { display: inline-flex; align-items: center; gap: 6px; border-radius: 22px; font-weight: normal; }
+#sheet_music_restorer .nb-tag small { color: var(--color-text-maxcontrast); }
+#sheet_music_restorer .nb-tag[aria-pressed="true"] { background: var(--color-primary-element); color: var(--color-primary-element-text); border-color: var(--color-primary-element); }
+#sheet_music_restorer .nb-tag[aria-pressed="true"] small { color: inherit; }
+#sheet_music_restorer .nb-leise { color: var(--color-text-maxcontrast); }
+#sheet_music_restorer .nb-klein, #sheet_music_restorer .nb-leise { font-size: 13px; }
+#sheet_music_restorer #nb-meldung { margin: 12px 0; text-align: center; font-size: 15px; }
+#sheet_music_restorer #nb-meldung.nb-fehler { color: var(--color-main-text); border: 2px solid var(--color-error, #c00); border-radius: var(--border-radius-large); padding: 12px; }
+#sheet_music_restorer[aria-busy="true"] #nb-treffer { opacity: .6; }
+#sheet_music_restorer #nb-treffer { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+#sheet_music_restorer .nb-karte { position: relative; display: flex; gap: 12px; padding: 10px; border: 2px solid var(--color-border); border-radius: var(--border-radius-large); overflow-wrap: anywhere; }
+#sheet_music_restorer .nb-karte:hover, #sheet_music_restorer .nb-karte:focus-within { border-color: var(--color-primary-element); }
+#sheet_music_restorer .nb-bild { flex: 0 0 4.5rem; width: 4.5rem; aspect-ratio: 210 / 297; align-self: flex-start; object-fit: contain; object-position: top; border-radius: var(--border-radius); }
+#sheet_music_restorer img.nb-bild { background: #fff; }
+#sheet_music_restorer .nb-platz { display: flex; align-items: center; justify-content: center; background: var(--color-background-dark); color: var(--color-text-maxcontrast); font-weight: bold; }
+#sheet_music_restorer .nb-text { min-width: 0; line-height: 1.4; }
+/* der Titel-Link deckt die ganze Karte ab */
+#sheet_music_restorer .nb-titel { display: block; font-weight: bold; }
+#sheet_music_restorer .nb-titel::after { content: ""; position: absolute; inset: 0; }
+#sheet_music_restorer .nb-aufbereitet { position: relative; z-index: 1; display: inline-block; opacity: .6; }
+#sheet_music_restorer .nb-aufbereitet svg { width: 16px; height: 16px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+#sheet_music_restorer .nb-zeigen { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; font-size: 13px; }
+#sheet_music_restorer .nb-noten { font-size: 13px; letter-spacing: .05em; }
+#sheet_music_restorer .nb-anfang { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#sheet_music_restorer .nb-art { display: inline-block; margin: 2px 0 4px; padding: 1px 8px; border: 1px solid var(--color-border-maxcontrast); border-radius: 10px; font-size: 13px; }
+#sheet_music_restorer .nb-art-beides { border-color: var(--color-primary-element); background: var(--color-primary-element-light); color: var(--color-primary-element-light-text); }
+#sheet_music_restorer .nb-art-datensatz { border-style: dashed; }
+#sheet_music_restorer .nb-ohne .nb-titel::after { content: none; }
+#sheet_music_restorer .nb-ohne:hover, #sheet_music_restorer .nb-ohne:focus-within { border-color: var(--color-border); }
+#sheet_music_restorer #nb-arten { margin-top: 12px; }
+#sheet_music_restorer .nb-marken { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+#sheet_music_restorer .nb-marke { padding: 0 8px; border-radius: 10px; background: var(--color-background-dark); font-size: 12px; }
+#sheet_music_restorer .nb-fund { background: var(--color-primary-element-light); color: var(--color-primary-element-light-text); }
+#sheet_music_restorer #nb-mehr { display: block; margin: 16px auto 0; min-width: 12rem; }
+#sheet_music_restorer #nb-hin { position: sticky; bottom: 12px; z-index: 5; display: block; margin: 12px auto 0; min-width: 14rem; min-height: 44px; box-shadow: 0 2px 12px var(--color-box-shadow); }
+#sheet_music_restorer #nb-hin[hidden] { display: none; }
+/* In der Nextcloud-App: deren eigene Leiste reicht */
+.nb-app #header { display: none; }
+.nb-app #content { margin: 0; width: 100%; height: 100%; border-radius: 0; }
+#sheet_music_restorer #nb-blatt { position: fixed; inset: 0; z-index: 2200; display: flex; flex-direction: column; background: var(--color-main-background); }
+#sheet_music_restorer #nb-blatt header { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px; border-bottom: 1px solid var(--color-border); }
+#sheet_music_restorer #nb-blatt header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+#sheet_music_restorer #nb-blatt header a { display: flex; align-items: center; min-height: 44px; }
+#sheet_music_restorer #nb-blatt iframe { flex: 1; width: 100%; border: 0; }
+#sheet_music_restorer .nb-leer { text-align: center; margin-top: 2rem; }
+
+#sheet_music_restorer #nb-filter { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2100; display: flex; flex-direction: column; max-height: min(85dvh, 720px); background: var(--color-main-background); color: var(--color-main-text); border-top: 1px solid var(--color-border-dark); border-radius: 16px 16px 0 0; box-shadow: 0 -4px 24px var(--color-box-shadow); }
+#sheet_music_restorer .nb-filterkopf, #sheet_music_restorer .nb-filterfuss { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; }
+#sheet_music_restorer .nb-filterkopf h3 { margin: 0; }
+#sheet_music_restorer #nb-zu { width: 44px; font-size: 22px; }
+#sheet_music_restorer .nb-filterfuss { border-top: 1px solid var(--color-border); }
+#sheet_music_restorer .nb-filterinhalt { overflow-y: auto; padding: 4px 12px 12px; }
+#sheet_music_restorer #nb-melodie { width: 100%; }
+#sheet_music_restorer .nb-klavier { display: flex; max-width: 24rem; margin: 10px 0; padding-right: 2px; user-select: none; }
+#sheet_music_restorer .nb-taste { position: relative; flex: 1; min-width: 0; }
+#sheet_music_restorer .nb-klavier button { display: flex; align-items: flex-end; justify-content: center; min-width: 0; padding: 0 0 6px; border: 1px solid #555; border-radius: 0 0 6px 6px; font-size: 12px; }
+#sheet_music_restorer .nb-klavier .nb-weiss { width: 100%; height: 7.5rem; background: #fff; color: #222; }
+#sheet_music_restorer .nb-klavier .nb-schwarz { position: absolute; top: 0; right: -32%; width: 64%; height: 4.6rem; z-index: 1; background: #222; color: #fff; }
+#sheet_music_restorer .nb-klavier button:active { background: var(--color-primary-element); color: var(--color-primary-element-text); }
+#sheet_music_restorer .nb-haken { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+#sheet_music_restorer .nb-haken input { min-height: 0; width: 20px; height: 20px; }
+#sheet_music_restorer .nb-felder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#sheet_music_restorer .nb-felder select { display: block; width: 100%; }
+@media (min-width: 1024px) {
+	#sheet_music_restorer #nb-filter { left: auto; top: 50px; width: 420px; max-height: none; border-radius: 0; border-top: 0; border-left: 1px solid var(--color-border-dark); }
+	#sheet_music_restorer.nb-offen .nb-seite { margin-right: 420px; }
+}
+#sheet_music_restorer .nb-tun { display: flex; flex-wrap: wrap; gap: 0 20px; }
+#sheet_music_restorer .nb-teilen { padding: 0; border: 0; background: none; color: inherit; font-weight: normal; }
+#sheet_music_restorer #nb-teilen { width: min(100vw - 16px, 30rem); max-height: calc(100dvh - 16px); margin: auto; padding: 0 16px 16px; overflow-y: auto; border: 0; border-radius: var(--border-radius-large); background: var(--color-main-background); color: var(--color-main-text); overflow-wrap: anywhere; }
+#sheet_music_restorer #nb-teilen::backdrop { background: rgba(0, 0, 0, .5); }
+#sheet_music_restorer #nb-teilen .nb-feld { margin-top: 12px; }
+#sheet_music_restorer #nb-teilen .nb-feld input { display: block; width: 100%; }
+#sheet_music_restorer #nb-teilen .nb-hinweis { margin-top: 8px; padding: 8px 12px; border-radius: var(--border-radius); background: var(--color-background-dark); }
+#sheet_music_restorer .nb-vorschlaege button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; margin-top: 4px; text-align: left; font-weight: normal; }
+#sheet_music_restorer #nb-teilen small { display: block; font-size: 13px; color: var(--color-text-maxcontrast); }
+#sheet_music_restorer .nb-teilknoepfe { margin-top: 16px; }
+#sheet_music_restorer .nb-teilknoepfe button { flex: 1; }
+#sheet_music_restorer .nb-teilmeldung { min-height: 1.5em; margin-top: 8px; }
+#sheet_music_restorer .nb-schlecht { border-left: 4px solid var(--color-error, #c00); padding-left: 8px; }
+#sheet_music_restorer .nb-freigabe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-top: 1px solid var(--color-border); }
+#sheet_music_restorer .nb-freigabe.nb-neu { background: var(--color-primary-element-light); border-radius: var(--border-radius); }
+#sheet_music_restorer .nb-freitext { flex: 1 1 100%; min-width: 0; }
+#sheet_music_restorer .nb-freitext input { width: 100%; margin-top: 4px; }
+#sheet_music_restorer #nb-teilen .nb-filterkopf { padding: 6px 0; }
+#sheet_music_restorer #nb-katalog { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+#sheet_music_restorer #nb-katalog h3 { margin: 0; }
+#sheet_music_restorer #nb-katalog .nb-felder { margin-top: 8px; }
+#sheet_music_restorer #nb-katalog .nb-felder input { display: block; width: 100%; }
+#sheet_music_restorer #nb-katalog > .nb-leise { margin: 8px 0; }
+#sheet_music_restorer .nb-verbinden { max-width: 36rem; line-height: 1.5; }
+#sheet_music_restorer .nb-verbinden h2 { margin: 24px 0 12px; }
+#sheet_music_restorer .nb-verbinden ul { list-style: disc; margin: 12px 0; padding-left: 20px; }
+#sheet_music_restorer .nb-verbinden .nb-zeile { margin-top: 16px; align-items: center; }
+#sheet_music_restorer .nb-verbinden .button { display: inline-flex; align-items: center; min-height: 44px; }
+#sheet_music_restorer #nb-antwort { margin-top: 16px; }
+#sheet_music_restorer #nb-abspielliste { display: flex; width: fit-content; margin: 8px auto 0; }
+#sheet_music_restorer #nb-hilfe { margin-left: 16px; }
+#sheet_music_restorer .nb-hilfe { max-width: 46rem; font-size: 16px; line-height: 1.55; }
+#sheet_music_restorer .nb-hilfe h3 { margin: 28px 0 8px; font-size: 20px; }
+#sheet_music_restorer .nb-hilfe h4 { margin: 14px 0 4px; font-size: 16px; color: inherit; }
+#sheet_music_restorer .nb-hilfe p { margin: 8px 0; }
+#sheet_music_restorer .nb-hilfe ul, #sheet_music_restorer .nb-hilfe ol { margin: 8px 0; padding-left: 24px; }
+#sheet_music_restorer .nb-hilfe ul { list-style: disc; }
+#sheet_music_restorer .nb-hilfe li { margin: 6px 0; }

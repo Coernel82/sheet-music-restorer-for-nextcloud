@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "macros.html" import instrumentation_badge, confidence_badge, confidence_reasons %}
+{% block title %}{{ pdf['filename'] or 'PDF' }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+
+{% block seite %}PDF{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-3">
+  <a href="{{ url_for('overview') }}" class="btn btn-outline-secondary btn-sm">← {{ T("Overview") }}</a>
+  <h2 class="mb-0 text-truncate" title="{{ pdf['filename'] }}">{{ pdf['filename'] or T("(unknown)") }}</h2>
+</div>
+
+{% if pdf['needs_review'] and not pdf['manual_check'] %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="alert">
+  <span style="font-size:1.3em">⚠</span>
+  <div>
+    <strong>{{ T("This PDF was marked as uncertain") }}</strong> — {{ T("Confidence {score}/100.", score=pdf['confidence_score']) }}
+    {{ T("Please check the metadata and confirm it.") }}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+  <div class="col-12 col-md-8">
+    <dl class="row mb-0">
+      <dt class="col-4 col-md-3">{{ T("Work") }}</dt>
+      <dd class="col-8 col-md-9">{{ pdf['work'] or '–' }}</dd>
+
+      <dt class="col-4 col-md-3">{{ T("Genre") }}</dt>
+      <dd class="col-8 col-md-9">{{ pdf['genre'] or '–' }}</dd>
+
+      <dt class="col-4 col-md-3">{{ T("Scoring") }}</dt>
+      <dd class="col-8 col-md-9">{{ instrumentation_badge(pdf['instrumentation']) }}</dd>
+
+      <dt class="col-4 col-md-3">{{ T("Language") }}</dt>
+      <dd class="col-8 col-md-9">{{ pdf['language'] or '–' }}</dd>
+
+      <dt class="col-4 col-md-3">{{ T("Status") }}</dt>
+      <dd class="col-8 col-md-9">
+        <span class="badge badge-status-{{ pdf['status'] }} text-white">{{ pdf['status'] }}</span>
+      </dd>
+
+      <dt class="col-4 col-md-3">{{ T("PDF type") }}</dt>
+      <dd class="col-8 col-md-9">{{ pdf['pdf_type'] or '–' }}</dd>
+
+      <dt class="col-4 col-md-3">{{ T("Quality") }}</dt>
+      <dd class="col-8 col-md-9">
+        {% if pdf['quality_score'] is not none %}
+        <div class="quality-bar" style="width:120px; display:inline-block">
+          <div class="quality-fill" style="width:{{ pdf['quality_score'] }}%"></div>
+        </div>
+        {{ pdf['quality_score'] }}/100
+        {% else %}–{% endif %}
+      </dd>
+
+      <dt class="col-4 col-md-3">{{ T("Confidence") }}</dt>
+      <dd class="col-8 col-md-9">
+        {{ confidence_badge(pdf['confidence_score']) }}
+        {% if pdf['needs_review'] %}
+          <span class="ms-2 small text-muted">{{ confidence_reasons(pdf) }}</span>
+        {% endif %}
+      </dd>
+
+      <dt class="col-4 col-md-3">{{ T("Checked") }}</dt>
+      <dd class="col-8 col-md-9">
+        <form method="post" action="{{ url_for('pdf_detail') }}" class="d-inline">
+          <input type="hidden" name="path" value="{{ pdf['path'] }}">
+          <input type="hidden" name="action" value="toggle_manual_check">
+          <button type="submit"
+                  class="btn btn-sm {{ 'btn-success' if pdf['manual_check'] else 'btn-outline-secondary' }}">
+            {{ '✓ ' ~ T("Checked by hand") if pdf['manual_check'] else T("Mark as checked") }}
+          </button>
+        </form>
+      </dd>
+
+      <dt class="col-4 col-md-3">{{ T("Path") }}</dt>
+      <dd class="col-8 col-md-9 text-break small text-muted">{{ pdf['path'] }}</dd>
+
+      <dt class="col-4 col-md-3">{{ T("Processed") }}</dt>
+      <dd class="col-8 col-md-9">{{ (pdf['ts'] or '–')[:19] }}</dd>
+    </dl>
+  </div>
+  <div class="col-12 col-md-4 d-flex align-items-start">
+    <a href="{{ url_for('open_pdf', path=pdf['path']) }}"
+       class="btn btn-primary" target="_blank">{{ T("Open PDF") }} ↗</a>
+  </div>
+</div>
+
+<h4>{{ T("Table of contents") }}
+  <span class="badge bg-secondary ms-1">{{ entries|length }}</span>
+</h4>
+
+{% if entries %}
+<div class="table-responsive">
+  <table class="table table-hover table-sm align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>{{ T("Page") }}</th>
+        <th>{{ T("Title") }}</th>
+        <th>{{ T("Composer") }}</th>
+        <th>{{ T("Genre") }}</th>
+        <th>{{ T("Key") }}</th>
+        <th>{{ T("Time signature") }}</th>
+        <th>{{ T("Year") }}</th>
+        <th>{{ T("Language") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in entries %}
+      <tr data-href="{{ url_for('song_detail', song_id=e['id']) }}">
+        <td>
+          {% if e['page'] %}
+            <a href="{{ url_for('open_pdf', path=pdf['path']) }}#page={{ e['page'] }}"
+               target="_blank" 
+               class="text-decoration-none">{{ e['page'] }} ↗</a>
+          {% else %}–{% endif %}
+        </td>
+        <td>{{ e['title'] or '–' }}</td>
+        <td>{{ composers.get(e['id'], '–') }}</td>
+        <td>{{ e['genre'] or '–' }}</td>
+        <td>{{ e['key_sig'] or '–' }}</td>
+        <td>{{ e['time_sig'] or '–' }}</td>
+        <td>{{ e['year'] or '–' }}</td>
+        <td>{{ e['language'] or '–' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="alert alert-info">{{ T("The table of contents has no entries.") }}</div>
+{% endif %}
+{% endblock %}

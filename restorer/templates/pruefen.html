@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ T("Review duplicates") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block seite %}{{ T("Duplicates") }}{% endblock %}
+
+{% block content %}
+<h1 class="nur-sr">{{ T("Review duplicates") }}</h1>
+<nav class="reiter" aria-label="{{ T("Lists") }}">
+  {% for k, t in tabs.items() %}
+  <a href="{{ url_for('pruefen', tab=k) }}" {% if k == tab %}aria-current="page"{% endif %}>{{ t[0] }} <span class="zahl">{{ zahlen[k] }}</span></a>
+  {% endfor %}
+</nav>
+
+{% if not paare %}
+<p class="leer">{{ T("Nothing to do in this list.") }}</p>
+{% endif %}
+
+<div class="karten">
+{% for p in paare %}
+  <a class="card paarkarte" href="{{ url_for('paar_ansicht', paar_id=p['id']) }}">
+    <div class="minis">
+      {% for k in ['a', 'b'] %}
+      <figure>
+        <img class="papier" loading="lazy" src="{{ url_for('vorschau', stueck_id=p[k], nr=1, b=160) }}" alt="{{ T("Page 1 of {v}", v=k|upper) }}">
+        <figcaption><strong>{{ k|upper }}</strong> {{ p['titel_' ~ k] or T("(no title)") }}
+          <span class="text-muted small">{{ p['ordner_' ~ k] or '' }}</span></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <div class="card-body">
+      <span class="badge urteil-{{ p['urteil'] }}">{{ URTEILE.get(p['urteil'], p['urteil']) }}</span>
+      {% if p['ki_status'] == 'wartet' %}<span class="badge bg-secondary">{{ T("waiting for AI") }}</span>{% endif %}
+      <p class="mb-0 mt-1 text-muted small">{{ p['grund'] or '' }}</p>
+      {% if p['voll'] %}<p class="mb-0 mt-1 small">{{ p['voll'] }}</p>{% endif %}
+      {% if p['entscheidung'] %}
+        <p class="mb-0 mt-1 fw-semibold">{{ T("Decided automatically") if p['auto'] else T("Decided") }}: {{ ENTSCHEIDUNGEN.get(p['entscheidung'], p['entscheidung']) }}</p>
+      {% elif p['empfehlung'] %}
+        <p class="mb-0 mt-1 fw-semibold">{{ T("Recommendation: {choice}", choice=EMPFEHLUNGEN.get(p['empfehlung'], p['empfehlung'])) }}</p>
+      {% endif %}
+    </div>
+  </a>
+{% endfor %}
+</div>
+
+{% if seiten > 1 %}
+<nav class="blaettern" aria-label="{{ T("Pages of the list") }}">
+  {% if seite > 1 %}<a class="btn" href="{{ url_for('pruefen', tab=tab, seite=seite-1) }}">‹ {{ T("Back") }}</a>{% endif %}
+  <span>{{ T("Page {page} of {total}", page=seite, total=seiten) }}</span>
+  {% if seite < seiten %}<a class="btn" href="{{ url_for('pruefen', tab=tab, seite=seite+1) }}">{{ T("Next") }} ›</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

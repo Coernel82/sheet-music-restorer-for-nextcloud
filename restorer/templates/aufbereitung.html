@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ s['titel'] or T("Restoration") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block bodyklasse %}vollbild{% endblock %}
+{% block seite %}{{ T("Restoration") }}{% endblock %}
+
+{% block content %}
+<div class="pruefraum">
+<aside class="seitenleiste" aria-label="{{ T("Tools") }}">
+<div class="grundzeile">
+  <h1 class="grund">{{ s['titel'] or T("(no title)") }}</h1>
+  <span class="badge" id="fundzahl"></span>
+</div>
+<div class="wechselleiste">
+  <span class="segs" role="group" aria-label="{{ T("View") }}">
+    <button type="button" data-modus="tick" aria-pressed="true" title="{{ T("Flicker (t)") }}">{{ T("Flicker") }}</button>
+    <button type="button" data-modus="farbe" aria-pressed="false" title="{{ T("Colours (f)") }}">{{ T("Colours") }}</button>
+    <button type="button" data-modus="orig" aria-pressed="false" title="{{ T("Original only (o)") }}">{{ T("Original") }}</button>
+    <button type="button" data-modus="neu" aria-pressed="false" title="{{ T("Restored only (a)") }}">{{ T("Restored") }}</button>
+  </span>
+  <label class="tempo" id="tempofeld">{{ T("Speed") }} <input type="range" id="tempo" min="350" max="2000" step="50" value="1550" aria-label="{{ T("Switching speed") }}"></label>
+  <span class="legende" id="legende" hidden><span class="rot">{{ T("Red: original only") }}</span> · <span class="blau">{{ T("Blue: restored only") }}</span> · <span class="lila">{{ T("Purple: identical") }}</span></span>
+  <button type="button" class="btn" id="fund" title="{{ T("Next finding (Space)") }}">{{ T("Next finding") }}</button>
+  <span id="fundtext" class="fundtext" aria-live="polite"></span>
+  <label class="tempo"><input type="checkbox" id="rahmen" checked> {{ T("Frames") }}</label>
+</div>
+<p class="seitenart" id="seitenart" hidden></p>
+<p class="seitenart" id="probe" data-grenze="{{ GRENZE }}" hidden></p>
+{% if spielbar %}<a class="btn" href="{{ url_for('player', stueck_id=s['stueck']) }}">{{ T("Play") }}</a>{% endif %}
+<details class="notenhinweise" id="noten" hidden>
+  <summary id="notenzahl"></summary>
+  <p>{{ T("Hints only: music recognition misreads too.") }}</p>
+  <ul id="notenliste"></ul>
+</details>
+<div class="leiste">
+  {% if s['im_bestand'] %}
+  <div class="entschieden"><strong>{{ T("The new version is in the library") }}</strong>
+    <form method="post" action="{{ url_for('aufbereitung_entscheiden', stueck_id=s['stueck']) }}"><button class="wahl" name="wahl" value="original">{{ T("Get the original back") }}</button></form></div>
+  {% elif s['entscheidung'] %}
+  <div class="entschieden"><strong>{{ T("Decided: {choice}", choice=WAHL[s['entscheidung']]) }}</strong>
+    <form method="post" action="{{ url_for('aufbereitung_entscheiden', stueck_id=s['stueck']) }}"><button class="wahl" name="wahl" value="offen">{{ T("Undo") }}</button></form></div>
+  {% else %}
+  <form method="post" action="{{ url_for('aufbereitung_entscheiden', stueck_id=s['stueck']) }}" class="wahlen zwei">
+    {% for k, t in WAHL.items() %}<button class="wahl" name="wahl" value="{{ k }}" data-taste="{{ loop.index }}"><kbd>{{ loop.index }}</kbd><span>{{ t }}</span></button>{% endfor %}
+  </form>
+  {% endif %}
+  <div class="neben">
+    {% if weiter %}<a class="ueberspringen" id="weiter" href="{{ url_for('aufbereitung_ansicht', stueck_id=weiter) }}" aria-label="{{ T("Skip") }}" title="{{ T("Skip (n)") }}"><svg class="ico" aria-hidden="true"><use href="#i-skip"/></svg><span>{{ T("Skip") }}</span></a>{% endif %}
+    <div class="seitenwahl" role="group" aria-label="{{ T("Pages") }}">
+      <button type="button" class="ib sq" id="zurueck" aria-label="{{ T("Previous page") }}" title="{{ T("Previous page (←)") }}"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button>
+      <span id="seitenzahl" aria-live="polite"></span>
+      <button type="button" class="ib sq" id="vor" aria-label="{{ T("Next page") }}" title="{{ T("Next page (→)") }}"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button>
+    </div>
+    <a class="ib sq" href="{{ url_for('aufbereitungen') }}" aria-label="{{ T("Close, back to the list") }}" title="{{ T("Back to the list (Esc)") }}"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></a>
+  </div>
+</div>
+</aside>
+<div class="buehne">
+  <div class="wechsel" id="wechsel" data-seiten="{{ seiten|tojson|forceescape }}" data-basis="{{ url_for('aufbereitung_ansicht', stueck_id=s['stueck']) }}"
+       data-liste="{{ url_for('aufbereitungen') }}" data-stand="{{ s['am'] }}">
+    <div class="lage" id="lage"><img id="w-orig" alt="{{ T("Original") }}" draggable="false"><img id="w-neu" alt="{{ T("Restored page") }}" draggable="false"><img id="w-farbe" alt="{{ T("Both versions overlaid in colour") }}" draggable="false"><div id="funde"></div><div id="takt" hidden></div></div>
+    <span class="marke wechselmarke" id="wmarke"></span>
+    <p class="fehlt" id="wfehler" hidden>{{ T("This page cannot be shown.") }}</p>
+  </div>
+</div>
+</div>
+{% endblock %}
+
+{% block tasten %}
+  <dt><kbd>t</kbd> <kbd>f</kbd></dt><dd>{{ T("Flicker / colours") }}</dd>
+  <dt><kbd>o</kbd> <kbd>a</kbd></dt><dd>{{ T("Original only / restored only") }}</dd>
+  <dt><kbd>{{ T("Space") }}</kbd></dt><dd>{{ T("Jump to the next finding") }}</dd>
+  <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ T("Page back / forward") }}</dd>
+  <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>{{ T("Zoom in, zoom out, whole page") }}</dd>
+  <dt><kbd>1</kbd> <kbd>2</kbd></dt><dd>{{ T("Decide") }}</dd>
+  <dt><kbd>n</kbd></dt><dd>{{ T("Skip") }}</dd>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='aufbereitung.js') }}"></script>{% endblock %}

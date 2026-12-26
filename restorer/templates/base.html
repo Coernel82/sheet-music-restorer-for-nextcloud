@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="{{ SPRACHE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>{% block title %}{{ T("Sheet Music Restorer") }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <script src="{{ url_for('sprache_js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='stil.css') }}">
+</head>
+<body class="{% block bodyklasse %}{% endblock %}" {% if request.endpoint == 'index' %}data-status-live{% endif %}>
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="i-status" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6.5 5 13L17 12h4"/></symbol>
+  <symbol id="i-duplikate" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="7.5" height="13" rx="1.5"/><rect x="14" y="5.5" width="7.5" height="13" rx="1.5"/><path d="M12 3v18"/></symbol>
+  <symbol id="i-spielen" viewBox="0 0 24 24"><path d="M7.5 5l11 7-11 7z"/></symbol>
+  <symbol id="i-suche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3"/></symbol>
+  <symbol id="i-tasten" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5M9 12.5h6.5M9 16h6.5"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><path d="M5 4.5h14v15H5zM8.5 12l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-links" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-rechts" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5.5l9 6.5-9 6.5zM18.5 5.5v13"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></symbol>
+  <symbol id="i-diff" viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></symbol>
+  <symbol id="i-extern" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-aufbereitet" viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+</svg>
+
+<header id="kopf">
+  <a class="logo" href="{{ url_for('index') }}" aria-label="{{ T("Sheet Music Restorer, home") }}"><img src="{{ url_for('static', filename='favicon.svg') }}" width="28" height="28" alt=""></a>
+  <div class="krume"><span class="teil">{{ T("Sheet Music Restorer") }}</span><span class="teil" aria-hidden="true">›</span><b>{% block seite %}{% endblock %}</b></div>
+  <nav class="hauptnav" aria-label="{{ T("Main navigation") }}">
+    {% for ziel, text, symbol, aktiv in [
+        ('index', T("Status"), 'status', ['index']),
+        ('pruefen', T("Duplicates"), 'duplikate', ['pruefen', 'paar_ansicht']),
+        ('aufbereitungen', T("Restoration"), 'diff', ['aufbereitungen', 'aufbereitung_ansicht']),
+        ('abspielen', T("Player"), 'spielen', ['abspielen', 'player']),
+        ('suche_seite', T("Search"), 'suche', ['suche_seite', 'search', 'song_detail'])] %}
+    <a href="{{ url_for(ziel) }}" aria-label="{{ text }}" title="{{ text }}" {% if request.endpoint in aktiv %}aria-current="page"{% endif %}>
+      <svg class="ico" aria-hidden="true"><use href="#i-{{ symbol }}"/></svg><span>{{ text }}</span></a>
+    {% endfor %}
+  </nav>
+  <div class="fortschritt" id="fortschritt" hidden>
+    <span class="balken" id="k-balken" role="progressbar" aria-label="{{ T("Single pieces read") }}" aria-valuemin="0" aria-valuemax="100"><i id="k-fuellung"></i></span>
+    <span class="zahlen"><b id="k-erledigt"></b> / <span id="k-gesamt"></span></span>
+  </div>
+  <div class="menuhuelle">
+    <button type="button" class="ib" id="menueknopf" aria-label="{{ T("Menu") }}" aria-haspopup="true" aria-expanded="false" aria-controls="menue">
+      <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <div id="menue" hidden>
+      {% for ziel, text, symbol, aktiv in [
+          ('einstellungen', T("Settings"), 'filter', ['einstellungen']),
+          ('hilfe', T("Help"), 'info', ['hilfe']),
+          ('dateinamen', T("File names"), 'pdf', ['dateinamen']),
+          ('tonarten', T("Other keys"), 'duplikate', ['tonarten']),
+          ('overview', T("PDF overview"), 'pdf', ['overview', 'pdf_detail']),
+          ('review_queue', T("Review list"), 'review', ['review_queue']),
+          ('search', T("Old filter search"), 'filter', ['search', 'song_detail'])] %}
+      <a class="mpunkt" href="{{ url_for(ziel) }}" {% if request.endpoint in aktiv %}aria-current="page"{% endif %}>
+        <svg class="ico" aria-hidden="true"><use href="#i-{{ symbol }}"/></svg><span>{{ text }}</span></a>
+      {% endfor %}
+      <div class="mzeile"><span id="designname">{{ T("Theme") }}</span>
+        <span class="segs" role="group" aria-labelledby="designname">
+          <button type="button" data-design="light">{{ T("Light") }}</button>
+          <button type="button" data-design="dark">{{ T("Dark") }}</button>
+          <button type="button" data-design="auto">{{ T("System") }}</button>
+        </span></div>
+      <button type="button" class="mpunkt" id="hilfeknopf">
+        <svg class="ico" aria-hidden="true"><use href="#i-tasten"/></svg><span>{{ T("Keyboard shortcuts") }}</span><kbd>?</kbd></button>
+    </div>
+  </div>
+</header>
+
+<main id="inhalt">
+  {% block content %}{% endblock %}
+</main>
+
+<div id="toasts">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% set zurueck = messages|selectattr('0', 'equalto', 'rueckgaengig')|map(attribute='1')|list %}
+    {% for category, message in messages if category != 'rueckgaengig' %}
+      <div class="toast toast-{{ category }}" role="{{ 'alert' if category == 'danger' else 'status' }}">
+        <span>{{ message }}</span>
+        {% if zurueck and category == 'success' %}
+        <form method="post" action="{{ url_for('paar_rueckgaengig', paar_id=zurueck[0]|int) }}">
+          <button type="submit" class="btn btn-primary">{{ T("Undo") }}</button>
+        </form>
+        {% endif %}
+        <button type="button" class="ib" data-toast-zu aria-label="{{ T("Dismiss message") }}"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<dialog id="hilfe" aria-labelledby="hilfetitel">
+  <div class="dkasten">
+    <div class="pkopf"><h2 id="hilfetitel">{{ T("Keyboard shortcuts") }}</h2>
+      <form method="dialog"><button class="ib" aria-label="{{ T("Close") }}"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></form></div>
+    <dl class="tasten">
+      {% block tasten %}{% endblock %}
+      <dt><kbd>?</kbd></dt><dd>{{ T("Show or hide this list") }}</dd>
+      <dt><kbd>Esc</kbd></dt><dd>{{ T("Close the open window") }}</dd>
+    </dl>
+  </div>
+</dialog>
+
+<script src="{{ url_for('static', filename='allgemein.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

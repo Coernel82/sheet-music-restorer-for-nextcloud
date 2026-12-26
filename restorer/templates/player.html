@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ T("Play {title}", title=s['titel']) }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block bodyklasse %}vollbild{% endblock %}
+{% block seite %}{{ T("Play") }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='player.css') }}">
+<div class="pruefraum">
+<aside class="seitenleiste player" aria-label="{{ T("Playback") }}">
+  <h1 class="grund">{{ s['titel'] }}</h1>
+  <div class="tasten">
+    <button type="button" class="btn haupt" id="start" disabled title="{{ T("Start and pause (Space)") }}">{{ T("Loading …") }}</button>
+    <button type="button" class="btn" id="anfang" title="{{ T("To the beginning (Home)") }}">{{ T("To the beginning") }}</button>
+  </div>
+  <p class="ort" id="ort" aria-live="off"></p>
+  <details id="mehr" open>
+  <summary>{{ T("Tempo, key, volume") }}</summary>
+  <label class="regler"><span>{{ T("Tempo") }}</span><output id="tempo-wert"></output><input type="range" id="tempo" min="30" max="200" step="1" value="92"></label>
+  <label class="regler"><span>{{ T("Key") }}</span><output id="ton-wert"></output><input type="range" id="ton" min="-7" max="7" step="1" value="0"></label>
+  <div id="stimmen"></div>
+  <label class="haken"><input type="checkbox" id="wdh"> {{ T("Play repeats") }}</label>
+  <label class="haken"><input type="checkbox" id="klick"> {{ T("Metronome") }}</label>
+  <label class="haken"><input type="checkbox" id="folgen" checked> {{ T("Follow along on the page") }}</label>
+  <label class="haken"><input type="checkbox" id="akkorde" data-quelle="{{ url_for('player_akkorde', stueck_id=s['stueck']) }}"> {{ T("Suggest chords (experimental)") }}</label>
+  <p class="hinweis" id="akkordhinweis" role="status" hidden></p>
+  <a class="btn" id="akkordpdf" href="{{ url_for('player_akkorde_pdf', stueck_id=s['stueck']) }}" hidden>{{ T("PDF with chords") }}</a>
+  <p class="hinweis" id="hinweis" role="status">{{ T("Tap a note to start from there.") }}</p>
+  {% if hinweise %}<details><summary>{{ T("{n} spot to check", n=hinweise|length) if hinweise|length == 1 else T("{n} spots to check", n=hinweise|length) }}</summary>
+  <ul class="hinweis">{% for h in hinweise %}<li>{{ T("Page {page}, bar {bar}", page=h['seite'], bar=h['takt']) }}{% if h['stimme'] != 'alle' %}, {{ h['stimme'] }}{% endif %}: {{ h['text'] }}</li>{% endfor %}</ul></details>{% endif %}
+  <p class="hinweis">{{ T("Download:") }} <a href="{{ url_for('player_export', stueck_id=s['stueck'], art='musicxml') }}">MusicXML</a> {{ T("(for MuseScore)") }} · <a href="{{ url_for('player_export', stueck_id=s['stueck'], art='mid') }}">MIDI</a>. {{ T("Uncertain bars are marked.") }}</p>
+  {% if aufbereitet %}<a class="btn" href="{{ url_for('aufbereitung_ansicht', stueck_id=s['stueck']) }}">{{ T("Back to restoration") }}</a>
+  {% else %}<a class="btn" href="{{ url_for('abspielen') }}">{{ T("Back to the list") }}</a>{% endif %}
+  <p class="quelle">{{ T("Sounds: Salamander Grand Piano (Alexander Holm) and tonejs-instruments,") }} <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></p>
+  </details>
+</aside>
+<div class="buehne notenrolle" id="rolle" tabindex="-1">
+  <div id="blaetter" data-spiel="{{ url_for('player_daten', stueck_id=s['stueck']) }}?v={{ stand }}" data-klang="{{ url_for('static', filename='klang/') }}">
+    {% for x in seiten %}
+    <div class="blatt" data-nr="{{ loop.index0 }}" style="aspect-ratio: {{ x['b'] }} / {{ x['h'] }}">
+      <img src="{{ url_for('player_bild', stueck_id=s['stueck'], nr=loop.index) }}?v={{ s['am'] }}" alt="{{ T("Page {n}", n=loop.index) }}" draggable="false" loading="{{ 'eager' if loop.index < 3 else 'lazy' }}">
+    </div>
+    {% endfor %}
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block tasten %}
+  <dt><kbd>{{ T("Space") }}</kbd></dt><dd>{{ T("Start and pause") }}</dd>
+  <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ T("One bar back / forward") }}</dd>
+  <dt><kbd>{{ T("Home") }}</kbd></dt><dd>{{ T("To the beginning") }}</dd>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='player.js') }}"></script><script src="{{ url_for('static', filename='akkorde.js') }}"></script>{% endblock %}

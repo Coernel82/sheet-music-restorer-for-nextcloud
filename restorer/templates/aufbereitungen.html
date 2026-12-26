@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ T("Review restoration") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block seite %}{{ T("Restoration") }}{% endblock %}
+
+{% block content %}
+<h1 class="nur-sr">{{ T("Review restored scans") }}</h1>
+{% if lauf %}<p class="text-muted small auflauf">{{ T("Automatic restoration: {done} pieces processed, {open} left.", done=lauf.fertig, open=lauf.offen) }} {{ lauf.jetzt }}</p>{% endif %}
+<nav class="reiter" aria-label="{{ T("Lists") }}">
+  {% for k, t in tabs.items() %}
+  <a href="{{ url_for('aufbereitungen', tab=k) }}" {% if k == tab %}aria-current="page"{% endif %}>{{ t[0] }} <span class="zahl">{{ zahlen[k] }}</span></a>
+  {% endfor %}
+</nav>
+{% if not stuecke %}<p class="leer">{{ T("Nothing to do in this list.") }}</p>{% endif %}
+{% if tab == 'gut' and selbst %}<p class="text-muted small">{{ T("These pieces passed the cross-check. Their new version gradually replaces the file in the library, and the original goes to the archive.") }}</p>{% endif %}
+{% if tab == 'gut' and stuecke and not selbst %}
+<form method="post" action="{{ url_for('aufbereitung_alle_gut') }}" class="mb-3" data-frage="{{ T("Mark {n} piece as good? Each decision can be undone individually.", n=stuecke|length) if stuecke|length == 1 else T("Mark {n} pieces as good? Each decision can be undone individually.", n=stuecke|length) }}">
+  <p class="text-muted small">{{ T("For these pieces, the music on all redrawn pages matches the original, as far as the program can read it.") }}</p>
+  {% for s in stuecke %}<input type="hidden" name="stueck" value="{{ s['stueck'] }}:{{ s['am'] }}">{% endfor %}
+  <button class="btn btn-primary">{% if stuecke|length == 1 %}{{ T("Accept this piece") }}{% else %}{{ T("Accept all {n} pieces", n=stuecke|length) }}{% endif %}</button>
+</form>
+{% endif %}
+<div class="karten">
+{% for s in stuecke %}
+  <a class="card paarkarte" href="{{ url_for('aufbereitung_ansicht', stueck_id=s['stueck']) }}">
+    <div class="minis">
+      {% for art, name in [('orig', T("Original")), ('neu', T("Restored"))] %}
+      <figure>
+        <img class="papier" loading="lazy" src="{{ url_for('aufbereitung_bild', stueck_id=s['stueck'], art=art, nr=1, klein=1) }}" alt="{{ T("Page 1, {name}", name=name) }}">
+        <figcaption><strong>{{ name }}</strong></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <div class="card-body">
+      <p class="mb-0 fw-semibold">{{ s['titel'] or T("(no title)") }}</p>
+      <p class="mb-0 text-muted small">{{ s['ordner'] or '' }} · {{ T("{n} page", n=s['seiten']) if s['seiten'] == 1 else T("{n} pages", n=s['seiten']) }}</p>
+      <p class="mb-0 mt-1">{% if s['abweichend'] %}<span class="badge bg-warning">{{ T("Music differs") }}</span>{% elif tab == 'gut' %}<span class="badge bg-success">{{ T("Music matches") }}</span>{% elif tab == 'arbeit' %}<span class="badge">{{ T("still being processed") }}</span>{% endif %} <span class="text-muted small">{{ T("{n} spot marked", n=s['funde']) if s['funde'] == 1 else T("{n} spots marked", n=s['funde']) }}</span></p>
+      {% if s['im_bestand'] %}<p class="mb-0 mt-1 fw-semibold">{{ T("The new version is in the library") }}</p>{% elif s['entscheidung'] %}<p class="mb-0 mt-1 fw-semibold">{{ T("Decided: {choice}", choice=WAHL[s['entscheidung']]) }}</p>{% endif %}
+    </div>
+  </a>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}{{ T("Search") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block seite %}{{ T("Search") }}{% endblock %}
+
+{% block content %}
+<h1 class="nur-sr">{{ T("Search for pieces") }}</h1>
+
+{# Adresse dieser Suche ohne einen Filter (für die Chips) #}
+{% macro ohne(name) -%}
+  {%- set p = {} -%}
+  {%- for k, v in w.items() if v and k != name -%}{%- set _ = p.update({k: v}) -%}{%- endfor -%}
+  {%- if not egal and name != 'genau' -%}{%- set _ = p.update({'tonart_egal': '0'}) -%}{%- endif -%}
+  {{- url_for('suche_seite', **p) -}}
+{%- endmacro %}
+
+{% set chips = [] %}
+{% if w.melodie %}{% set _ = chips.append(('melodie', T("Melody: {notes}", notes=w.melodie))) %}{% endif %}
+{% if w.melodie and not egal %}{% set _ = chips.append(('genau', T("Exact key"))) %}{% endif %}
+{% if w.takt %}{% set _ = chips.append(('takt', T("Time {sig}", sig=w.takt))) %}{% endif %}
+{% for wert, text in VORZEICHEN if wert|string == w.vorzeichen %}{% set _ = chips.append(('vorzeichen', T("Key signature: {sig}", sig=text))) %}{% endfor %}
+{% if w.sprache %}{% set _ = chips.append(('sprache', SPRACHEN.get(w.sprache, w.sprache))) %}{% endif %}
+
+<form method="get" action="{{ url_for('suche_seite') }}" class="suchform" role="search">
+  <div class="suchzeile">
+    <div class="suchfeld">
+      <svg class="ico" aria-hidden="true"><use href="#i-suche"/></svg>
+      <input type="search" id="q" name="q" value="{{ w.q }}" aria-label="{{ T("Title, composer, lyrics, folder") }}" placeholder="{{ T("Title, composer, lyrics, folder") }}">
+    </div>
+    <button type="submit" class="btn btn-primary">{{ T("Find") }}</button>
+    <button type="button" class="ib rahmen" data-panel-auf aria-expanded="false" aria-controls="filter" aria-label="{{ T("Melody and filters") }}" title="{{ T("Melody and filters (f)") }}">
+      <svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg>{% if chips %}<span class="anzahl">{{ chips|length }}</span>{% endif %}</button>
+  </div>
+  {% if chips %}
+  <div class="chips">
+    {% for name, text in chips %}
+    <span class="chip">{{ text }} <a href="{{ ohne(name) }}" aria-label="{{ T("Remove filter: {filter}", filter=text) }}">×</a></span>
+    {% endfor %}
+    <a class="chips-weg" href="{{ url_for('suche_seite', q=w.q or None) }}">{{ T("Remove all filters") }}</a>
+  </div>
+  {% endif %}
+
+  <div id="schleier"></div>
+  <aside class="panel" id="filter" tabindex="-1" aria-labelledby="filtertitel">
+    <div class="pkopf"><h2 id="filtertitel">{{ T("Melody and filters") }}</h2>
+      <button type="button" class="ib" data-panel-zu aria-label="{{ T("Close filters") }}"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="pinhalt">
+      <label class="form-label fw-semibold" for="melodie">{{ T("Opening melody") }}</label>
+      <p class="text-muted small" id="melodiehilfe">{{ T("Note names, e.g. g g a g c b") }}</p>
+      <input type="text" id="melodie" name="melodie" class="form-control" value="{{ w.melodie }}" aria-describedby="melodiehilfe"
+             autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="klavier" role="group" aria-label="{{ T("Piano keyboard") }}">
+        {% for weiss, schwarz in [('C','Cis'), ('D','Es'), ('E',None), ('F','Fis'), ('G','As'), ('A','B'), ('H',None)] %}
+        <div class="taste">
+          <button type="button" class="weiss" data-ton="{{ weiss|lower }}">{{ weiss }}</button>
+          {% if schwarz %}<button type="button" class="schwarz" data-ton="{{ schwarz|lower }}">{{ schwarz }}</button>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn" id="ton-loeschen">⌫ {{ T("Last note") }}</button>
+        <button type="button" class="btn" id="toene-leeren">{{ T("Clear notes") }}</button>
+      </div>
+      <input type="hidden" name="tonart_egal" value="0">
+      <label class="form-check mt-3"><input type="checkbox" name="tonart_egal" value="1" {% if egal %}checked{% endif %}> {{ T("Relative key: only the intervals count, c d e f g also finds d e f♯ g a") }}</label>
+
+      <div class="filter">
+        <label>{{ T("Time signature") }}
+          <select name="takt" class="form-select">
+            <option value="">{{ T("all") }}</option>
+            {% for t in takte %}<option {% if t == w.takt %}selected{% endif %}>{{ t }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>{{ T("Key signature") }}
+          <select name="vorzeichen" class="form-select">
+            <option value="">{{ T("all") }}</option>
+            {% for wert, text in VORZEICHEN %}<option value="{{ wert }}" {% if wert|string == w.vorzeichen %}selected{% endif %}>{{ text }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>{{ T("Language") }}
+          <select name="sprache" class="form-select">
+            <option value="">{{ T("all") }}</option>
+            {% for k, v in sprachen %}<option value="{{ k }}" {% if k == w.sprache %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="pfuss">
+      <a class="btn" href="{{ url_for('suche_seite') }}">{{ T("Reset") }}</a>
+      <button type="submit" class="btn btn-primary">{{ T("Find") }}</button>
+    </div>
+  </aside>
+</form>
+
+{% if hinweis %}
+<div class="alert alert-warning" role="alert">{{ hinweis }}</div>
+{% elif gesucht %}
+  <p class="text-muted" role="status">{% if mehr %}{{ T("The first {n} results. Please narrow your search.", n=treffer|length) }}{% else %}{{ T("{n} result", n=treffer|length) if treffer|length == 1 else T("{n} results", n=treffer|length) }}{% endif %}</p>
+  <div class="treffer">
+    {% for t in treffer %}
+    <a class="card trefferkarte" href="{{ t.link or url_for('datei', stueck_id=t.id) }}" target="_blank" rel="noopener">
+      <img class="papier" loading="lazy" src="{{ url_for('vorschau', stueck_id=t.id, nr=t.seite or 1, b=160) }}" alt="">
+      <div>
+        <strong>{{ t.titel or T("(no title)") }}</strong>{% if t.id in aufbereitet %} <span class="aufb" role="img" aria-label="{{ T("Restored") }}" title="{{ T("Restored") }}"><svg class="ico" aria-hidden="true"><use href="#i-aufbereitet"/></svg></span>{% endif %}
+        {% if t.band %}<div class="band"><span class="badge bg-info">{{ T("Collection") }}</span> {{ T("Page {page} in {title}", page=t.band.seite, title=t.band.titel) }}</div>{% endif %}
+        {% if t.gedruckt and t.gedruckt|lower != (t.titel or '')|lower %}<div>{{ T("Printed: {title}", title=t.gedruckt) }}</div>{% endif %}
+        {% if t.komponist %}<div>{{ t.komponist }}</div>{% endif %}
+        {% if t.arrangeur %}<div>{{ T("Arr.: {name}", name=t.arrangeur) }}</div>{% endif %}
+        <div class="small text-muted">{{ t.ordner or '' }}</div>
+        {% if t.melodie %}<div class="melodie">♪ {{ t.melodie }}</div>{% endif %}
+        {% if t.tonart or t.takt or t.sprache %}
+        <div class="small">{{ [t.tonart, t.takt and T("Time {sig}", sig=t.takt), t.sprache and (t.sprache.split('+')|map('sprachname')|join(', '))]|select|join(' · ') }}</div>
+        {% endif %}
+        {% if t.textanfang %}<div class="small text-muted anfang">{{ t.textanfang }}</div>{% endif %}
+        {% for x in t.treffer %}<span class="badge">{{ x }}</span> {% endfor %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="leer">{{ T("Enter a search term. You find melody and filters behind the funnel icon.") }}</p>
+{% endif %}
+
+{% if w.q %}
+<section class="mt-4">
+  <h3>{{ T("Single pieces in collections (old index)") }}</h3>
+  {% if alt %}
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead><tr><th>{{ T("Title") }}</th><th>{{ T("Composer") }}</th><th>{{ T("Collection") }}</th><th>{{ T("Page") }}</th></tr></thead>
+      <tbody>
+        {% for r in alt %}
+        <tr>
+          <td><a href="{{ url_for('song_detail', song_id=r['id']) }}">{{ r['title'] }}</a></td>
+          <td>{{ r['komponist'] or '–' }}</td>
+          <td class="text-break">{{ r['work'] or r['filename'] }}</td>
+          <td><a href="{{ url_for('open_pdf', path=r['path']) }}{{ '#page=' ~ r['page'] if r['page'] }}" target="_blank" rel="noopener">{{ r['page'] or 'PDF' }} ↗</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if alt_mehr %}<p class="small text-muted">{{ T("Only the first {n} results.", n=alt|length) }}</p>{% endif %}
+  {% else %}
+  <p class="text-muted">{{ T("No results.") }}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block tasten %}
+  <dt><kbd>/</kbd></dt><dd>{{ T("Jump to the search field") }}</dd>
+  <dt><kbd>f</kbd></dt><dd>{{ T("Open melody and filters") }}</dd>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='suche.js') }}"></script>{% endblock %}

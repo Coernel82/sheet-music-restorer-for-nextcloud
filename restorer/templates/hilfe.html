@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ T("Help") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block seite %}{{ T("Help") }}{% endblock %}
+
+{% block content %}
+<article class="hilfe">
+<h1>{{ T("Help") }}</h1>
+{% include "hilfetext." ~ SPRACHE ~ ".html" %}
+</article>
+{% endblock %}

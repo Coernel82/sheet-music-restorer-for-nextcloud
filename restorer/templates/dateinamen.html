@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ T("File names") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block seite %}{{ T("File names") }}{% endblock %}
+
+{% block content %}
+<h1 class="nur-sr">{{ T("File names") }}</h1>
+<p class="text-muted small">{{ T("Rule: Title – musical, film or performer – composer [version]. The composer is only added for musicals, films and classical music. When in doubt, the old name stays.") }}</p>
+<nav class="reiter" aria-label="{{ T("Lists") }}">
+  {% for k, t in tabs.items() %}
+  <a href="{{ url_for('dateinamen', tab=k, q=q or none) }}" {% if k == tab %}aria-current="page"{% endif %}>{{ t }} <span class="zahl">{{ zahlen.get(k, 0) }}</span></a>
+  {% endfor %}
+</nav>
+<form class="namensuche" role="search"><input type="hidden" name="tab" value="{{ tab }}"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="{{ T("Name or folder") }}" aria-label="{{ T("Name or folder") }}"><button class="btn">{{ T("Find") }}</button></form>
+{% if not zeilen %}<p class="leer">{{ T("Nothing here.") }}</p>{% endif %}
+<ul class="namen">
+{% for z in zeilen %}
+  {% set jetzt = z['pfad'].split('\\')[-1] %}
+  <li class="card">
+    <p class="text-muted small mb-0">{{ z['pfad'].split('\\')[:-1]|join(' › ') }}</p>
+    <p class="mb-0"><a href="{{ url_for('datei', stueck_id=z['stueck']) }}" target="_blank" rel="noopener">{{ jetzt }}</a></p>
+    {% if tab == 'umbenannt' %}<p class="text-muted small mb-0">{{ T("Before: {name}", name=z['alt'].split('\\')[-1]) }}</p>
+    {% elif tab == 'bleibt' %}<p class="text-muted small mb-0">{{ z['grund'] }}</p>{% endif %}
+    <form method="post" action="{{ url_for('dateiname_aendern', stueck_id=z['stueck']) }}">
+      <input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="q" value="{{ q }}">
+      <input class="form-control" name="name" value="{{ jetzt if tab == 'umbenannt' else z['neu'] }}" maxlength="250" required aria-label="{{ T("New name for {name}", name=jetzt) }}">
+      <button class="btn">{{ T("Rename") }}</button>
+    </form>
+    {% if tab == 'umbenannt' %}<form method="post" action="{{ url_for('dateiname_aendern', stueck_id=z['stueck']) }}">
+      <input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="name" value="{{ z['alt'].split('\\')[-1] }}">
+      <button class="btn">{{ T("Restore old name") }}</button></form>{% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% if mehr %}<p class="text-muted">{{ T("There are more than 200 entries. Please search.") }}</p>{% endif %}
+{% endblock %}

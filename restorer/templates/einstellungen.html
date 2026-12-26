@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ T("Settings") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block seite %}{{ T("Settings") }}{% endblock %}
+
+{% block content %}
+<h1 class="nur-sr">{{ T("Settings") }}</h1>
+{% if not da %}<p class="alert alert-danger" role="alert">{{ T("The sheet music folder was not found: {folder}. Please enter the path in {file} and restart the program.", folder=ordner, file=datei) }}</p>{% endif %}
+<form method="post" class="card"><div class="card-body">
+  {% for name, titel, hinweis, an in schalter %}
+  <label class="form-check"><input type="checkbox" name="{{ name }}" aria-describedby="h-{{ name }}" {% if an %}checked{% endif %}><strong>{{ titel }}</strong></label>
+  <p class="text-muted small" id="h-{{ name }}">{{ hinweis }}</p>
+  {% endfor %}
+  <label class="form-label" for="sprache">{{ T("Language") }}</label>
+  <select name="sprache" id="sprache" class="form-select" aria-describedby="h-sprache">
+    {% for wert, text in [('', T("Detect automatically")), ('de', 'Deutsch'), ('en', 'English')] %}<option value="{{ wert }}" {% if wert == sprache_wahl %}selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+  <p class="text-muted small" id="h-sprache">{{ T("Takes effect after a restart.") }}</p>
+  <button class="btn">{{ T("Save") }}</button>
+</div></form>
+<p class="text-muted small">{{ T("Sheet music folder: {folder}", folder=ordner) }}<br>{{ T("Archive of originals: {folder}", folder=archiv) }}<br>{{ T("Wait for the Nextcloud client to sync: {answer}", answer=T("yes") if nextcloud else T("no")) }}<br>{{ T("These values are set in {file}.", file=datei) }}</p>
+{% endblock %}

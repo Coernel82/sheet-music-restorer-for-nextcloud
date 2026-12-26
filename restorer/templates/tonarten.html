@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ T("Same piece, different key") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block seite %}{{ T("Keys") }}{% endblock %}
+{% block content %}
+<h1>{{ T("Same piece, different key") }}</h1>
+<p class="text-muted">{{ T("For information only. Both versions are kept.") }}</p>
+{% if not paare %}<p class="leer">{{ T("None found.") }}</p>{% endif %}
+<div class="karten">
+{% for p in paare %}
+  <div class="card paarkarte">
+    <div class="minis">
+      {% for k in ['a', 'b'] %}
+      <figure><a href="{{ url_for('datei', stueck_id=p[k]) }}" target="_blank" rel="noopener">
+        <img class="papier" loading="lazy" src="{{ url_for('vorschau', stueck_id=p[k], nr=1, b=160) }}" alt="{{ T("Page 1 of {v}", v=k|upper) }}"></a>
+        <figcaption><strong>{{ k|upper }}</strong> {{ p['titel_' ~ k] }} <span class="text-muted small">{{ p['ordner_' ~ k] or '' }}</span></figcaption></figure>
+      {% endfor %}
+    </div>
+    <div class="card-body">
+      <p class="mb-0">{{ p['grund'] }}</p>
+      {% if p['stellen'] %}<details><summary>{{ T("{n} possible reading error", n=p['stellen']|length) if p['stellen']|length == 1 else T("{n} possible reading errors", n=p['stellen']|length) }}</summary>
+        <ul class="small">{% for s in p['stellen'] %}<li>{{ s['text'] }}</li>{% endfor %}</ul></details>{% endif %}
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

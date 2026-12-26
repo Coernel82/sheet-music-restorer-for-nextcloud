@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>sheet_music_restorer</id>
+	<name>Sheet Music Restorer</name>
+	<name lang="de">Noten-Restaurator</name>
+	<summary>Search, open and play sheet music restored from your scans</summary>
+	<summary lang="de">Aufbereitete Noten suchen, öffnen und abspielen</summary>
+	<description><![CDATA[Turns poor scans into clean, searchable, playable sheet music.
+
+**This app needs the free companion program "Sheet Music Restorer" on a Windows PC.** The program restores the scans and reads the notes. This app shows the result in your Nextcloud, it does not restore anything on the server:
+
+- search by title, composer, lyrics, opening melody (in any key), time signature and tags
+- play pieces with a cursor running through the real pages
+- share a piece by link for 14 days
+
+The app itself never changes your sheet music.]]></description>
+	<description lang="de"><![CDATA[Macht aus schlechten Scans saubere Noten, die man durchsuchen und abspielen kann.
+
+**Diese App benötigt das kostenlose Programm „Sheet Music Restorer“ auf einem Windows-PC.** Das Programm bereitet die Scans auf und liest die Noten. Die App zeigt das Ergebnis in deiner Nextcloud, auf dem Server wird nichts aufbereitet:
+
+- suchen nach Titel, Komponist, Liedtext, Melodieanfang (in jeder Tonart), Taktart und Schlagworten
+- abspielen, während ein Strich in den echten Notenseiten mitläuft
+- ein Stück per Link für 14 Tage teilen
+
+Die App selbst verändert keine Noten.]]></description>
+	<version>1.9.0</version>
+	<licence>agpl</licence>
+	<author>Cornelius Berger</author>
+	<namespace>SheetMusicRestorer</namespace>
+	<category>multimedia</category>
+	<category>search</category>
+	<website>https://github.com/Coernel82/sheet-music-restorer-for-nextcloud</website>
+	<bugs>https://github.com/Coernel82/sheet-music-restorer-for-nextcloud/issues</bugs>
+	<repository type="git">https://github.com/Coernel82/sheet-music-restorer-for-nextcloud.git</repository>
+	<dependencies>
+		<php min-version="8.2"/>
+		<nextcloud min-version="33" max-version="35"/>
+	</dependencies>
+	<background-jobs>
+		<job>OCA\SheetMusicRestorer\BackgroundJob\TagsJob</job>
+	</background-jobs>
+	<commands>
+		<command>OCA\SheetMusicRestorer\Command\Tags</command>
+	</commands>
+	<navigations>
+		<navigation>
+			<name>Sheet music</name>
+			<route>sheet_music_restorer.page.index</route>
+			<icon>app.svg</icon>
+		</navigation>
+	</navigations>
+</info>

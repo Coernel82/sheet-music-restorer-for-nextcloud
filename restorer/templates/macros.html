@@ -1,0 +1,62 @@
+{% macro instrumentation_badge(value) %}
+  {%- if value -%}
+    {%- if '(' in value and value.endswith(')') -%}
+      {%- set base = value[:value.rfind('(')].strip() -%}
+      {%- set kuerzel = value[value.rfind('(')+1:-1].strip() -%}
+      {{ base }}&nbsp;<span class="badge bg-secondary">{{ kuerzel }}</span>
+    {%- else -%}
+      {{ value }}
+    {%- endif -%}
+  {%- else -%}
+    –
+  {%- endif -%}
+{% endmacro %}
+
+{# Farbiges Konfidenz-Badge #}
+{% macro confidence_badge(score) %}
+  {%- if score is not none -%}
+    {%- if score >= 80 -%}
+      <span class="badge bg-success">{{ score }}</span>
+    {%- elif score >= 60 -%}
+      <span class="badge bg-warning text-dark">{{ score }}</span>
+    {%- else -%}
+      <span class="badge bg-danger">{{ score }}</span>
+    {%- endif -%}
+  {%- else -%}
+    <span class="badge bg-light text-dark border">–</span>
+  {%- endif -%}
+{% endmacro %}
+
+{# Ableitung des Review-Grundes aus dem confidence_score #}
+{% macro confidence_reasons(pdf) %}
+  {%- set reasons = [] -%}
+  {%- if pdf['pdf_type'] == 'scan' and pdf['quality_score'] is not none and pdf['quality_score'] < 60 -%}
+    {%- set _ = reasons.append(T("Poor scan")) -%}
+  {%- endif -%}
+  {%- if pdf['confidence_score'] is not none and pdf['confidence_score'] <= 85 and pdf['work'] and pdf['filename'] and pdf['work'] in pdf['filename'] -%}
+    {%- set _ = reasons.append(T("Work taken from file name")) -%}
+  {%- endif -%}
+  {%- if pdf['confidence_score'] is not none and pdf['confidence_score'] <= 80 and not pdf['genre'] -%}
+    {%- set _ = reasons.append(T("Genre missing")) -%}
+  {%- endif -%}
+  {%- if reasons -%}
+    {% for r in reasons %}<span class="badge bg-light text-dark border me-1">{{ r }}</span>{% endfor %}
+  {%- else -%}
+    <span class="text-muted small">{{ T("Confidence < 60") }}</span>
+  {%- endif -%}
+{% endmacro %}
+
+{# Plaintext-Variante für <option>-Elemente (kein HTML) #}
+{% macro instrumentation_label(value) %}
+  {%- if value -%}
+    {%- if '(' in value and value.endswith(')') -%}
+      {%- set base = value[:value.rfind('(')].strip() -%}
+      {%- set kuerzel = value[value.rfind('(')+1:-1].strip() -%}
+      {{ base }} [{{ kuerzel }}]
+    {%- else -%}
+      {{ value }}
+    {%- endif -%}
+  {%- else -%}
+    –
+  {%- endif -%}
+{% endmacro %}

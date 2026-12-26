@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}{{ T("Pair {id}", id=paar['id']) }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+{% block bodyklasse %}vollbild{% endblock %}
+{% block seite %}{{ T("Pair {id}", id=paar['id']) }}{% endblock %}
+
+{% macro sprache(f) -%}
+  {%- if f['text'] and f['text']['sprache'] -%}{{ f['text']['sprache'].split('+')|map('sprachname')|join(', ') }}{%- endif -%}
+{%- endmacro %}
+{% macro art(f) -%}{{ 'digital' if f['s']['vektor'] == 1 else (T("Scan") if f['s']['vektor'] == 0 else '') }}{%- endmacro %}
+
+{% block content %}
+{% set liste = url_for('pruefen', tab='entschieden' if paar['entscheidung'] else tab) %}
+<div class="grundzeile">
+  <h1 class="nur-sr">{{ T("Compare pair {id}", id=paar['id']) }}</h1>
+  <span class="badge urteil-{{ paar['urteil'] }}">{{ URTEILE.get(paar['urteil'], paar['urteil']) }}</span>
+  {% if veraltet and not paar['entscheidung'] %}<span class="badge bg-danger">{{ T("A version is missing or has already been moved") }}</span>{% endif %}
+  <span class="grund" title="{{ paar['grund'] or '' }} {{ voll['text'] if voll else '' }}">{{ voll['text'] if voll else paar['grund'] or '' }}</span>
+</div>
+
+<div class="buehne" id="werkzeug" data-paar="{{ paar['id'] }}" data-seiten="{{ nummern|tojson|forceescape }}" data-start="{{ start }}"
+     data-a="{{ paar['a'] }}" data-b="{{ paar['b'] }}" data-maxa="{{ fassungen[0]['s']['seiten'] or 0 }}" data-maxb="{{ fassungen[1]['s']['seiten'] or 0 }}"
+     data-liste="{{ liste }}">
+  <div class="vergleich" id="vergleich">
+    {% for f in fassungen %}
+    {% set K = f['k']|upper %}
+    {% set beste = paar['empfehlung'] == f['k'] and not paar['entscheidung'] %}
+    <figure class="fassung {{ 'empfohlen' if beste }}">
+      <div class="blatt">
+        <button type="button" class="seitenknopf" id="link-{{ f['k'] }}" data-zoom="{{ f['k'] }}" aria-label="{{ T("Enlarge version {v}", v=K) }}">
+          <img class="papier" id="bild-{{ f['k'] }}" src="{{ url_for('vorschau', stueck_id=f['s']['id'], nr=start, b=1400) }}" alt="{{ T("Version {v}", v=K) }}">
+        </button>
+        <p class="fehlt" id="fehlt-{{ f['k'] }}" hidden>{{ T("No preview for this page.") }}</p>
+        <div class="marken">
+          {% if beste %}<span class="marke gut">{{ T("Recommended") }}</span>{% endif %}
+          {% if f['tinte'] is not none and f['tinte'] >= 0.5 %}
+          <span class="marke warn" title="{{ T("Possible handwritten markings") }}"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg>{{ T("Markings?") }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <figcaption>
+        <div class="titelzeile">
+          <span class="buchstabe">{{ K }}</span>
+          <span class="titel" title="{{ f['s']['titel'] or '' }}">{{ f['s']['titel'] or T("(no title)") }}</span>
+          <a class="ib klein" id="original-{{ f['k'] }}" href="{{ url_for('datei', stueck_id=f['s']['id'], seite=start) }}" target="_blank" rel="noopener"
+             aria-label="{{ T("Open original {v}", v=K) }}" title="{{ T("Open original") }}"><svg class="ico" aria-hidden="true"><use href="#i-extern"/></svg></a>
+        </div>
+        <div class="ordner" title="{{ f['s']['ordner'] or '' }}">{{ f['s']['ordner'] or '–' }}</div>
+        <ul class="fakten">
+          {% if f['befund']['defekt'] %}<li class="warnung">{{ T("Page {pages} damaged", pages=f['befund']['defekt']|join(', ')) }}</li>{% endif %}
+          {% if f['befund']['leer'] %}<li>{{ T("Page {pages} blank", pages=f['befund']['leer']|join(', ')) }}</li>{% endif %}
+          {% if f['s']['seiten'] %}<li>{{ T("{n} page", n=f['s']['seiten']) if f['s']['seiten'] == 1 else T("{n} pages", n=f['s']['seiten']) }}</li>{% endif %}
+          {% if art(f) %}<li>{{ art(f) }}</li>{% endif %}
+          {% if f['s']['dpi'] %}<li>{{ f['s']['dpi'] }} dpi</li>{% endif %}
+          <li>{{ f['s']['groesse']|groesse }}</li>
+          {% if sprache(f) %}<li>{{ sprache(f) }}</li>{% endif %}
+        </ul>
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+
+  <div class="ueberlagerung" id="ueberlagerung" hidden>
+    <p class="legende"><span class="rot">{{ T("Red: only in A") }}</span> · <span class="blau">{{ T("Blue: only in B") }}</span></p>
+    <div class="blatt">
+      <button type="button" class="seitenknopf" data-zoom="u" aria-label="{{ T("Enlarge overlay") }}">
+        <img class="papier" id="bild-unterschied" alt="{{ T("Overlay of both versions") }}">
+      </button>
+      <p class="fehlt" id="fehlt-unterschied" hidden>{{ T("There is no overlay for this page.") }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="leiste {{ 'fertig' if paar['entscheidung'] }}">
+  {% if paar['entscheidung'] %}
+    <div class="entschieden">
+      <strong>{{ T("Decided automatically") if voll and voll['auto'] else T("Decided") }}: {{ ENTSCHEIDUNGEN.get(paar['entscheidung'], paar['entscheidung']) }}</strong>
+      <form method="post" action="{{ url_for('paar_rueckgaengig', paar_id=paar['id']) }}">
+        <button type="submit" class="wahl">{{ T("Undo") }}</button>
+      </form>
+    </div>
+  {% else %}
+    <form method="post" action="{{ url_for('paar_entscheiden', paar_id=paar['id']) }}" id="entscheiden" class="wahlen">
+      {% for wert, text in ENTSCHEIDUNGEN.items() %}
+      {% set tipp = paar['empfehlung'] == wert %}
+      <button type="submit" name="entscheidung" value="{{ wert }}" data-taste="{{ loop.index }}" class="wahl {{ 'empfehlung' if tipp }}"
+              {% if wert in ('a', 'b') %}title="{{ T("The other version is moved to {folder}, not deleted.", folder='Noten\\_Duplicates') }}"{% endif %}
+              {% if tipp %}aria-describedby="tipp"{% endif %}>
+        <kbd>{{ loop.index }}</kbd><span>{{ text }}</span>
+      </button>
+      {% endfor %}
+      <span id="tipp" class="nur-sr">{{ T("Recommended") }}</span>
+    </form>
+    {% endif %}
+  <div class="neben">
+    {% if weiter and not paar['entscheidung'] %}
+    <a class="ueberspringen" href="{{ url_for('paar_ansicht', paar_id=weiter) }}" id="weiter" title="{{ T("Skip (n)") }}" aria-label="{{ T("Skip") }}">
+      <svg class="ico" aria-hidden="true"><use href="#i-skip"/></svg><span>{{ T("Skip") }}</span></a>
+    {% endif %}
+  <div class="seitenwahl" role="group" aria-label="{{ T("Pages") }}">
+    <button type="button" class="ib sq" id="zurueck" aria-label="{{ T("Previous page") }}" title="{{ T("Previous page (←)") }}"><svg class="ico" aria-hidden="true"><use href="#i-links"/></svg></button>
+    <span id="seitenzahl" aria-live="polite">{{ T("Page {n}", n=start) }}</span>
+    <button type="button" class="ib sq" id="vor" aria-label="{{ T("Next page") }}" title="{{ T("Next page (→)") }}"><svg class="ico" aria-hidden="true"><use href="#i-rechts"/></svg></button>
+  </div>
+  <button type="button" class="ib sq" id="unterschiede" aria-pressed="false" aria-label="{{ T("Show differences") }}" title="{{ T("Differences (u)") }}"><svg class="ico" aria-hidden="true"><use href="#i-diff"/></svg></button>
+  <button type="button" class="ib sq" id="detailknopf" data-panel-auf aria-expanded="false" aria-controls="details" aria-label="{{ T("Details") }}" title="{{ T("Details (i)") }}"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></button>
+  <a class="ib sq" id="schliessen" href="{{ liste }}" aria-label="{{ T("Close, back to the list") }}" title="{{ T("Back to the list (Esc)") }}"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></a>
+  </div>
+</div>
+
+<div id="schleier"></div>
+<aside class="panel" id="details" tabindex="-1" aria-labelledby="detailtitel">
+  <div class="pkopf"><h2 id="detailtitel">{{ T("Details") }}</h2>
+    <button type="button" class="ib" data-panel-zu aria-label="{{ T("Close details") }}"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="pinhalt">
+    {% if paar['grund'] %}<p>{{ paar['grund'] }}</p>{% endif %}
+    {% if voll %}<p>{{ voll['text'] }}</p>{% endif %}
+    {% if paar['empfehlung'] %}
+    <h3>{{ T("Recommendation: {choice}", choice=EMPFEHLUNGEN.get(paar['empfehlung'], paar['empfehlung'])) }}</h3>
+    {% endif %}
+    {% if paar['begruendung'] %}<p>{{ paar['begruendung'] }}</p>{% endif %}
+
+    <h3>{{ T("Match") }}</h3>
+    <dl class="werte">
+      <dt>{{ T("Beginning") }}</dt><dd>{{ paar['kopf']|prozent }}</dd>
+      <dt>{{ T("End") }}</dt><dd>{{ paar['ende']|prozent }}</dd>
+      <dt>{{ T("Page image") }}</dt><dd>{{ paar['bild']|prozent }}</dd>
+    </dl>
+
+    {% for f in fassungen %}{% if f['tinte'] is not none and f['tinte'] >= 0.5 %}
+    <p class="hinweisbox">{{ T("Version {v}: possible handwritten markings.", v=f['k']|upper) }}</p>
+    {% endif %}{% endfor %}
+
+    <details class="lesevergleich" id="lesevergleich" data-url="{{ url_for('paar_lesevergleich', paar_id=paar['id']) }}">
+      <summary>{{ T("Reading differences") }}</summary>
+      <p class="notiz">{{ T("A hint only: this compares the music as read by the program, which can be wrong. It does not change the score or what gets set aside. Staves are counted from the top within the system.") }}</p>
+      <div id="lesevergleich-inhalt" aria-live="polite"></div>
+    </details>
+
+    <h3>{{ T("Comparison") }}</h3>
+    <table class="table table-sm vergleichstabelle">
+      <thead><tr><th><span class="nur-sr">{{ T("Property") }}</span></th><th>A</th><th>B</th></tr></thead>
+      <tbody>
+        <tr><th>{{ T("Folder") }}</th>{% for f in fassungen %}<td>{{ f['s']['ordner'] or '–' }}</td>{% endfor %}</tr>
+        <tr><th>{{ T("Path") }}</th>{% for f in fassungen %}<td>{{ f['s']['schluessel'] }}</td>{% endfor %}</tr>
+        <tr><th>{{ T("Pages") }}</th>{% for f in fassungen %}<td>{{ f['s']['seiten'] or '–' }}</td>{% endfor %}</tr>
+        <tr><th>{{ T("Type") }}</th>{% for f in fassungen %}<td>{{ T("digitally typeset") if f['s']['vektor'] == 1 else (art(f) or '–') }}</td>{% endfor %}</tr>
+        <tr><th>dpi</th>{% for f in fassungen %}<td>{{ f['s']['dpi'] or '–' }}</td>{% endfor %}</tr>
+        <tr><th>{{ T("Size") }}</th>{% for f in fassungen %}<td>{{ f['s']['groesse']|groesse }}</td>{% endfor %}</tr>
+        <tr><th>{{ T("Language") }}</th>{% for f in fassungen %}<td>{{ sprache(f) or '–' }}</td>{% endfor %}</tr>
+        <tr><th>{{ T("Lyrics begin") }}</th>{% for f in fassungen %}<td>{{ f['anfang'] or '–' }}</td>{% endfor %}</tr>
+        <tr><th>{{ T("Extra ink") }}</th>{% for f in fassungen %}<td>{% if f['tinte'] is none %}–{% else %}{{ zahl(f['tinte'], 1) }} %{% endif %}</td>{% endfor %}</tr>
+      </tbody>
+    </table>
+
+    {% if paar['ki_status'] or ki %}
+    <h3>{{ T("AI answer") }}</h3>
+    {% if ki %}<pre>{{ ki }}</pre>
+    {% elif paar['ki_status'] == 'wartet' %}<p class="text-muted">{{ T("Still waiting for the AI.") }}</p>
+    {% elif paar['ki_status'] == 'fehler' %}<p class="text-danger">{{ T("The AI request failed.") }}</p>
+    {% else %}<p class="text-muted">{{ T("No answer saved.") }}</p>{% endif %}
+    {% endif %}
+
+    <p class="notiz">{{ T("With “Keep A” or “Keep B”, the other version is moved to {folder}, not deleted.")|replace('{folder}', '<code>Noten\\_Duplicates</code>'|safe) }}</p>
+  </div>
+</aside>
+
+<dialog id="zoom" aria-label="{{ T("Enlarged page") }}">
+  <div class="zkopf">
+    <span class="segs" role="group" aria-label="{{ T("Version") }}">
+      <button type="button" data-fassung="a" aria-pressed="true">A</button>
+      <button type="button" data-fassung="b" aria-pressed="false">B</button>
+      <button type="button" data-fassung="u" aria-pressed="false">{{ T("Differences") }}</button>
+    </span>
+    <span class="ztitel" id="zoomtitel" aria-live="polite"></span>
+    <button type="button" class="ib" id="kleiner" aria-label="{{ T("Zoom out") }}"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button>
+    <button type="button" class="ib" id="groesser" aria-label="{{ T("Zoom in") }}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    <form method="dialog"><button class="ib" aria-label="{{ T("Close") }}"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></form>
+  </div>
+  <div class="zflaeche" id="zflaeche"><img class="papier" id="zbild" alt="" draggable="false"></div>
+</dialog>
+{% endblock %}
+
+{% block tasten %}
+  <dt><kbd>1</kbd> – <kbd>4</kbd></dt><dd>{{ T("Decide") }}</dd>
+  <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ T("Page back / forward (enlarged: A / B)") }}</dd>
+  <dt><kbd>u</kbd></dt><dd>{{ T("Show differences") }}</dd>
+  <dt><kbd>i</kbd></dt><dd>{{ T("Show details") }}</dd>
+  <dt><kbd>n</kbd></dt><dd>{{ T("Skip") }}</dd>
+  <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>{{ T("Enlarged: zoom in, zoom out, whole page") }}</dd>
+  <dt><kbd>Esc</kbd></dt><dd>{{ T("With no window open: back to the list") }}</dd>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='paar.js') }}"></script>{% endblock %}

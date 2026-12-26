@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% from "macros.html" import instrumentation_badge, instrumentation_label %}
+{% block title %}{{ T("Search") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+
+{% block seite %}{{ T("Old filter search") }}{% endblock %}
+
+{% block content %}
+<h2>{{ T("Filter search in the old index") }}</h2>
+<p><a href="{{ url_for('suche_seite') }}">← {{ T("To the library search") }}</a></p>
+
+<form method="get" action="{{ url_for('search') }}" class="mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4">
+      <label class="form-label fw-semibold">{{ T("Text search") }}</label>
+      <input type="text" name="q" class="form-control" placeholder="{{ T("Title, work, composer …") }}"
+             value="{{ q }}">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold">{{ T("Genre") }}</label>
+      <select name="genre" class="form-select">
+        <option value="">{{ T("All") }}</option>
+        {% for g in genres %}
+          <option value="{{ g }}" {% if g == genre %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold">{{ T("Instrumentation") }}</label>
+      <select name="instrumentation" class="form-select">
+        <option value="">{{ T("All") }}</option>
+        {% for i in instrumentierungen %}
+          <option value="{{ i }}" {% if i == instrumentation %}selected{% endif %}>{{ instrumentation_label(i) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold">{{ T("Language") }}</label>
+      <select name="language" class="form-select">
+        <option value="">{{ T("All") }}</option>
+        {% for l in languages %}
+          <option value="{{ l }}" {% if l == language %}selected{% endif %}>{{ l }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold">{{ T("PDF type") }}</label>
+      <select name="pdf_type" class="form-select">
+        <option value="">{{ T("All") }}</option>
+        {% for t in pdf_typen %}
+          <option value="{{ t }}" {% if t == pdf_type %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="row g-2 align-items-end mt-1">
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold">{{ T("Status") }}</label>
+      <select name="status" class="form-select">
+        <option value="">{{ T("All") }}</option>
+        {% for s in stati %}
+          <option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold">{{ T("Key") }}</label>
+      <input type="text" name="key_sig" class="form-control" placeholder="{{ T("e.g. C major") }}"
+             value="{{ key_sig }}">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold">{{ T("Time signature") }}</label>
+      <input type="text" name="time_sig" class="form-control" placeholder="{{ T("e.g. {example}", example='4/4') }}"
+             value="{{ time_sig }}">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold">{{ T("Year") }}</label>
+      <input type="text" name="year" class="form-control" placeholder="{{ T("e.g. {example}", example=2001) }}"
+             value="{{ year }}">
+    </div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">{{ T("Find") }}</button>
+      <a href="{{ url_for('search') }}" class="btn btn-outline-secondary w-100">{{ T("Reset") }}</a>
+    </div>
+  </div>
+</form>
+
+{% if total is defined %}
+  <p class="text-muted small">{{ T("{n} result(s) – page {page} of {total}", n=total, page=page, total=total_pages) }}</p>
+{% endif %}
+
+{% if rows %}
+<div class="table-responsive">
+  <table class="table table-hover table-sm align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>{{ T("Title") }}</th>
+        <th>{{ T("Work") }}</th>
+        <th>{{ T("Genre") }}</th>
+        <th>{{ T("Composer") }}</th>
+        <th>{{ T("Key") }}</th>
+        <th>{{ T("Time signature") }}</th>
+        <th>{{ T("Page") }}</th>
+        <th>{{ T("File") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      {% if row['is_single'] %}
+        {% set row_url = url_for('pdf_detail', path=row['path']) %}
+      {% else %}
+        {% set row_url = url_for('song_detail', song_id=row['song_id']) %}
+      {% endif %}
+      <tr data-href="{{ row_url }}">
+        <td>
+          {{ row['title'] or '–' }}
+          {% if row['is_single'] %}
+            <span class="badge bg-light text-dark border ms-1" title="{{ T("Single piece without table of contents") }}">{{ T("Single piece") }}</span>
+          {% endif %}
+        </td>
+        <td class="text-muted">{{ row['work'] or '–' }}</td>
+        <td>
+          {% set g = row['song_genre'] or row['pdf_genre'] %}
+          {% if g %}<span class="badge bg-secondary">{{ g }}</span>{% else %}–{% endif %}
+        </td>
+        <td>{{ composers.get(row['song_id'], '–') }}</td>
+        <td>{{ row['key_sig'] or '–' }}</td>
+        <td>{{ row['time_sig'] or '–' }}</td>
+        <td>{{ row['page'] or '–' }}</td>
+        <td class="text-truncate" style="max-width:200px" title="{{ row['filename'] }}">
+          {{ row['filename'] or '–' }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if total_pages > 1 %}
+<nav>
+  <ul class="pagination pagination-sm">
+    {% if page > 1 %}
+    <li class="page-item">
+      <a class="page-link" href="{{ url_for('search', q=q, genre=genre, language=language, instrumentation=instrumentation, key_sig=key_sig, time_sig=time_sig, year=year, pdf_type=pdf_type, status=status, page=page-1) }}">‹</a>
+    </li>
+    {% endif %}
+    {% for p in range([1, page-3]|max, [total_pages+1, page+4]|min) %}
+    <li class="page-item {% if p == page %}active{% endif %}">
+      <a class="page-link" href="{{ url_for('search', q=q, genre=genre, language=language, instrumentation=instrumentation, key_sig=key_sig, time_sig=time_sig, year=year, pdf_type=pdf_type, status=status, page=p) }}">{{ p }}</a>
+    </li>
+    {% endfor %}
+    {% if page < total_pages %}
+    <li class="page-item">
+      <a class="page-link" href="{{ url_for('search', q=q, genre=genre, language=language, instrumentation=instrumentation, key_sig=key_sig, time_sig=time_sig, year=year, pdf_type=pdf_type, status=status, page=page+1) }}">›</a>
+    </li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% elif request.args %}
+  <div class="alert alert-info">{{ T("No results for the selected filters.") }}</div>
+{% else %}
+  <p class="text-muted">{{ T("Enter search criteria and click {button}.")|replace('{button}', '<strong>'|safe ~ T("Find") ~ '</strong>'|safe) }}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+#nb-rahmen { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--color-main-background); color: var(--color-main-text); }
+#nb-rahmen header { display: flex; align-items: center; gap: 8px; padding: 0 8px; min-height: 48px; border-bottom: 1px solid var(--color-border); }
+#nb-rahmen header a { display: flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--color-main-text); white-space: nowrap; }
+#nb-rahmen header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+#nb-rahmen iframe { flex: 1; width: 100%; border: 0; }

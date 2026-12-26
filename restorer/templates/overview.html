@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "macros.html" import instrumentation_badge, confidence_badge %}
+{% block title %}{{ T("PDF overview") }} – {{ T("Sheet Music Restorer") }}{% endblock %}
+
+{% block seite %}{{ T("PDF overview") }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-3">
+  <h2 class="mb-0">{{ T("PDF overview") }}</h2>
+  {% if review_count %}
+  <a href="{{ url_for('review_queue') }}" class="btn btn-warning btn-sm">
+    ⚠ {{ T("{n} PDF waiting for review", n=review_count) if review_count == 1 else T("{n} PDFs waiting for review", n=review_count) }}
+  </a>
+  {% endif %}
+</div>
+
+<!-- Filter -->
+<form method="get" action="{{ url_for('overview') }}" class="row g-2 align-items-end mb-4">
+  <div class="col-6 col-md-3">
+    <label class="form-label fw-semibold">{{ T("Status") }}</label>
+    <select name="status" class="form-select">
+      <option value="">{{ T("All") }}</option>
+      {% for s in stati %}
+        <option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label fw-semibold">{{ T("Genre") }}</label>
+    <select name="genre" class="form-select">
+      <option value="">{{ T("All") }}</option>
+      {% for g in genres %}
+        <option value="{{ g }}" {% if g == genre %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2 d-flex align-items-end">
+    <div class="form-check mb-2">
+      <input class="form-check-input" type="checkbox" name="only_review" value="1" id="chkReview"
+             {% if only_review %}checked{% endif %}>
+      <label class="form-check-label fw-semibold" for="chkReview">{{ T("Only needs_review") }}</label>
+    </div>
+  </div>
+  <div class="col-12 col-md-4 d-flex gap-2">
+    <button type="submit" class="btn btn-primary w-100">{{ T("Filter") }}</button>
+    <a href="{{ url_for('overview') }}" class="btn btn-outline-secondary w-100">{{ T("Reset") }}</a>
+  </div>
+</form>
+
+<!-- Client-side search -->
+<div class="mb-3">
+  <input type="text" id="liveSearch" class="form-control" placeholder="{{ T("Quick filter (file name, work) …") }}">
+</div>
+
+<p class="text-muted small">{{ T("{n} PDF(s) found", n=pdfs|length) }}</p>
+
+{% if pdfs %}
+<div class="table-responsive">
+  <table class="table table-hover table-sm align-middle" id="pdfTable">
+    <thead class="table-dark">
+      <tr>
+        <th>{{ T("File name") }}</th>
+        <th>{{ T("Work") }}</th>
+        <th>{{ T("Genre") }}</th>
+        <th>{{ T("Instrumentation") }}</th>
+        <th>{{ T("Status") }}</th>
+        <th>{{ T("PDF type") }}</th>
+        <th class="text-center">{{ T("Quality") }}</th>
+        <th class="text-center">{{ T("Confidence") }}</th>
+        <th class="text-center">{{ T("Review list") }}</th>
+        <th class="text-center">{{ T("Pieces") }}</th>
+        <th>{{ T("Timestamp") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pdf in pdfs %}
+      <tr data-href="{{ url_for('pdf_detail', path=pdf['path']) }}"
+          data-search="{{ (pdf['filename'] or '') ~ ' ' ~ (pdf['work'] or '') | lower }}">
+        <td class="text-truncate" style="max-width:200px" title="{{ pdf['filename'] }}">
+          {{ pdf['filename'] or '–' }}
+        </td>
+        <td class="text-truncate" style="max-width:160px" title="{{ pdf['work'] }}">
+          {{ pdf['work'] or '–' }}
+        </td>
+        <td>
+          {% if pdf['genre'] %}
+            <span class="badge bg-secondary">{{ pdf['genre'] }}</span>
+          {% else %}–{% endif %}
+        </td>
+        <td>{{ instrumentation_badge(pdf['instrumentation']) }}</td>
+        <td>
+          <span class="badge badge-status-{{ pdf['status'] }} text-white">
+            {{ pdf['status'] or '–' }}
+          </span>
+        </td>
+        <td>{{ pdf['pdf_type'] or '–' }}</td>
+        <td class="text-center" style="min-width:80px">
+          {% if pdf['quality_score'] is not none %}
+          <div class="quality-bar mx-auto" style="width:60px">
+            <div class="quality-fill" style="width:{{ pdf['quality_score'] }}%"></div>
+          </div>
+          <small>{{ pdf['quality_score'] }}</small>
+          {% else %}–{% endif %}
+        </td>
+        <td class="text-center">{{ confidence_badge(pdf['confidence_score']) }}</td>
+        <td class="text-center">
+          {% if pdf['manual_check'] %}
+            <span class="badge bg-success">✓ {{ T("Checked") }}</span>
+          {% elif pdf['needs_review'] %}
+            <span class="badge bg-warning text-dark">⚠ {{ T("Check") }}</span>
+          {% endif %}
+        </td>
+        <td class="text-center">
+          <span class="badge bg-light text-dark border">
+            {{ counts.get(pdf['path'], 0) }}
+          </span>
+        </td>
+        <td class="text-muted small">{{ (pdf['ts'] or '–')[:16] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="alert alert-info">{{ T("No PDFs found.") }}</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('liveSearch').addEventListener('input', function () {
+    const term = this.value.toLowerCase();
+    document.querySelectorAll('#pdfTable tbody tr').forEach(function (row) {
+      const text = row.getAttribute('data-search') || row.innerText.toLowerCase();
+      row.style.display = text.includes(term) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "macros.html" import confidence_badge, confidence_reasons, instrumentation_badge %}
+{% block title %}{{ T("Review queue") }} – {{ T("Sheet Music Indexer") }}{% endblock %}
+
+{% block seite %}{{ T("Review list") }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <h2 class="mb-0">{{ T("Review queue") }}</h2>
+  <span class="badge bg-warning text-dark fs-6">{{ T("{n} PDF waiting", n=review_count) if review_count == 1 else T("{n} PDFs waiting", n=review_count) }}</span>
+</div>
+
+{% if pdfs %}
+<div class="table-responsive">
+  <table class="table table-hover table-sm align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>{{ T("File name") }}</th>
+        <th>{{ T("Work") }}</th>
+        <th class="text-center">{{ T("Confidence") }}</th>
+        <th>{{ T("Genre") }}</th>
+        <th>{{ T("Instrumentation") }}</th>
+        <th class="text-center">{{ T("Songs") }}</th>
+        <th>{{ T("Reason") }}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pdf in pdfs %}
+      <tr>
+        <td class="text-truncate" style="max-width:200px">
+          <a href="{{ url_for('pdf_detail', path=pdf['path']) }}"
+             class="text-decoration-none" title="{{ pdf['filename'] }}">
+            {{ pdf['filename'] or '–' }}
+          </a>
+        </td>
+        <td class="text-truncate" style="max-width:160px" title="{{ pdf['work'] }}">
+          {{ pdf['work'] or '–' }}
+        </td>
+        <td class="text-center">{{ confidence_badge(pdf['confidence_score']) }}</td>
+        <td>
+          {% if pdf['genre'] %}
+            <span class="badge bg-secondary">{{ pdf['genre'] }}</span>
+          {% else %}<span class="text-muted">–</span>{% endif %}
+        </td>
+        <td>{{ instrumentation_badge(pdf['instrumentation']) }}</td>
+        <td class="text-center">
+          <span class="badge bg-light text-dark border">{{ counts.get(pdf['path'], 0) }}</span>
+        </td>
+        <td>{{ confidence_reasons(pdf) }}</td>
+        <td class="text-end">
+          <form method="post" action="{{ url_for('pdf_detail') }}"
+                style="display:inline">
+            <input type="hidden" name="path" value="{{ pdf['path'] }}">
+            <input type="hidden" name="action" value="toggle_manual_check">
+            <button type="submit" class="btn btn-success btn-sm">✓ {{ T("Checked") }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="alert alert-success">
+  {{ T("No PDFs in the review queue — everything is checked!") }}
+</div>
+{% endif %}
+{% endblock %}
