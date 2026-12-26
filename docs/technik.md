@@ -20,7 +20,11 @@ Liest die Noten im Notenordner (`NOTEN_ORDNER` in `.env`), findet Duplikate auch
 
 ## Grenzfälle mit Claude Sonnet
 
-`restorer\.env` anlegen mit `ANTHROPIC_API_KEY=…`. Ohne Schlüssel warten die Fälle in der Datenbank. Höchstkosten: `KI_LIMIT_USD` in `konfig.py` (15 $, insgesamt). Es gehen nur die gelesenen Seiten der betroffenen Paare an Anthropic.
+Schlüssel unter „Menü → Einstellungen“ eintragen (landet in `restorer\.env`, wird nie wieder angezeigt). Ohne Schlüssel warten die Fälle in der Datenbank. Höchstkosten: `KI_LIMIT_USD` in `konfig.py` (15 $, insgesamt). Es gehen nur die gelesenen Seiten der betroffenen Paare an Anthropic.
+
+## MCP-Server (`mcp_server.py`)
+
+KI-Programme starten ihn selbst über stdio; vier nur lesende Werkzeuge (`search_sheet_music`, `get_piece`, `list_duplicates`, `get_status`). Das Protokoll ist von Hand umgesetzt, damit kein Paket dazukommt. Die Datenbank wird mit `mode=ro` geöffnet. Einrichten: siehe README im Hauptordner.
 
 ## Daten
 

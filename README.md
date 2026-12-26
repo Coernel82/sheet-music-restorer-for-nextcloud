@@ -16,7 +16,7 @@ A free Windows program restores your scanned sheet music and reads the notes. Th
 - **Play** pieces in the browser with recorded piano sounds and a cursor running through the real pages
 - **And more:** suggest chord symbols, export MusicXML and MIDI, build tables of contents for songbooks, hide white margins, rename files consistently
 
-English and German. Your sheet music stays on your computer and your own Nextcloud. Nothing goes anywhere else unless you add an Anthropic API key, which is optional and only used for undecided duplicates.
+English and German. Your sheet music stays on your computer and your own Nextcloud. Nothing goes anywhere else unless you add an Anthropic API key, which is optional and only used for undecided duplicates, or connect an AI program yourself (see below).
 
 ## What is in this repository?
 
@@ -63,6 +63,31 @@ Requires Nextcloud 33 to 35 (tested with 35). Your sheet music folder must be sy
 3. The entry **Sheet music** appears for everyone who owns the folder or has it shared with them.
 
 Optional: `occ config:app:set sheet_music_restorer tags --value=1` also writes the tags as Nextcloud tags.
+
+### Ask an AI about your collection (MCP)
+
+The program includes a small [MCP](https://modelcontextprotocol.io) server. With it, an AI program on your PC can answer questions such as “Which waltzes in German do I have?” or “Find the song that starts g g a g c b”. It can search, show details of a piece, list duplicates and report progress. It is **read-only** and cannot change your files.
+
+Claude Code (replace `C:\Restorer` with your program folder):
+
+```
+claude mcp add --scope user sheet-music -- "C:\Restorer\temp\venv-gpu\Scripts\python.exe" "C:\Restorer\restorer\mcp_server.py"
+```
+
+Claude Desktop and other programs, in their MCP configuration file:
+
+```json
+{
+  "mcpServers": {
+    "sheet-music": {
+      "command": "C:\\Restorer\\temp\\venv-gpu\\Scripts\\python.exe",
+      "args": ["C:\\Restorer\\restorer\\mcp_server.py"]
+    }
+  }
+}
+```
+
+Titles, file names, composers and lyrics excerpts from the answers go to the provider of the AI you connect. The sheet music files themselves are not sent.
 
 ## Known limits
 

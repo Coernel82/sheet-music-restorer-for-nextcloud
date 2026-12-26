@@ -16,7 +16,7 @@ Ein kostenloses Windows-Programm bereitet deine eingescannten Noten auf und lies
 - **Abspielen** im Browser mit aufgenommenem Klavierklang, ein Strich läuft in den echten Notenseiten mit
 - **Und mehr:** Akkorde vorschlagen, MusicXML und MIDI ausgeben, Inhaltsverzeichnisse für Sammelbände anlegen, weiße Ränder ausblenden, Dateien einheitlich benennen
 
-Deutsch und Englisch. Deine Noten bleiben auf deinem Computer und deiner eigenen Nextcloud. Woandershin geht nur etwas, wenn du einen Anthropic-Schlüssel einträgst. Das ist freiwillig und dient nur unklaren Duplikaten.
+Deutsch und Englisch. Deine Noten bleiben auf deinem Computer und deiner eigenen Nextcloud. Woandershin geht nur etwas, wenn du einen Anthropic-Schlüssel einträgst. Das ist freiwillig und dient nur unklaren Duplikaten. Oder du verbindest selbst ein KI-Programm (siehe unten).
 
 ## Was liegt in diesem Repository?
 
@@ -63,6 +63,31 @@ Benötigt Nextcloud 33 bis 35 (getestet mit 35). Der Notenordner muss vom Nextcl
 3. Der Eintrag **Noten** erscheint bei allen, denen der Ordner gehört oder freigegeben ist.
 
 Auf Wunsch schreibt `occ config:app:set sheet_music_restorer tags --value=1` die Schlagworte auch als Nextcloud-Tags.
+
+### Eine KI nach deinen Noten fragen (MCP)
+
+Zum Programm gehört ein kleiner [MCP](https://modelcontextprotocol.io)-Server. Damit kann ein KI-Programm auf deinem PC Fragen beantworten wie „Welche Walzer auf Deutsch habe ich?“ oder „Welches Lied beginnt mit g g a g c h?“. Es kann suchen, Angaben zu einem Stück zeigen, Duplikate auflisten und den Fortschritt melden. Der Zugriff ist **nur lesend**, deine Dateien kann es nicht ändern.
+
+Claude Code (`C:\Restorer` durch deinen Programmordner ersetzen):
+
+```
+claude mcp add --scope user sheet-music -- "C:\Restorer\temp\venv-gpu\Scripts\python.exe" "C:\Restorer\restorer\mcp_server.py"
+```
+
+Claude Desktop und andere Programme, in deren MCP-Konfigurationsdatei:
+
+```json
+{
+  "mcpServers": {
+    "sheet-music": {
+      "command": "C:\\Restorer\\temp\\venv-gpu\\Scripts\\python.exe",
+      "args": ["C:\\Restorer\\restorer\\mcp_server.py"]
+    }
+  }
+}
+```
+
+Titel, Dateinamen, Komponisten und Auszüge aus Liedtexten gehen mit den Antworten an den Anbieter der KI, die du verbindest. Die Notendateien selbst werden nicht verschickt.
 
 ## Bekannte Grenzen
 

@@ -15,6 +15,10 @@
     {% for wert, text in [('', T("Detect automatically")), ('de', 'Deutsch'), ('en', 'English')] %}<option value="{{ wert }}" {% if wert == sprache_wahl %}selected{% endif %}>{{ text }}</option>{% endfor %}
   </select>
   <p class="text-muted small" id="h-sprache">{{ T("Takes effect after a restart.") }}</p>
+  <label class="form-label" for="ki_schluessel">{{ T("Anthropic API key") }}</label>
+  <input type="password" name="ki_schluessel" id="ki_schluessel" class="form-control" autocomplete="off" spellcheck="false" aria-describedby="h-ki" placeholder="{{ T("Stored – enter a new one to replace it") if ki.schluessel else '' }}">
+  {% if ki.schluessel %}<label class="form-check"><input type="checkbox" name="ki_entfernen">{{ T("Remove the stored key") }}</label>{% endif %}
+  <p class="text-muted small" id="h-ki">{{ T("Optional and paid: Claude Sonnet then decides borderline cases of the duplicate check. For this, the pages in question are sent to Anthropic. Used so far: ${used} of at most ${limit}.", used='%.2f' % ki.kosten, limit='%.0f' % ki.limit) }}</p>
   <button class="btn">{{ T("Save") }}</button>
 </div></form>
 <p class="text-muted small">{{ T("Sheet music folder: {folder}", folder=ordner) }}<br>{{ T("Archive of originals: {folder}", folder=archiv) }}<br>{{ T("Wait for the Nextcloud client to sync: {answer}", answer=T("yes") if nextcloud else T("no")) }}<br>{{ T("These values are set in {file}.", file=datei) }}</p>

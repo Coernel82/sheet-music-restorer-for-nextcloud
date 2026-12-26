@@ -1,6 +1,7 @@
 """Lokale Weboberflaeche der Notendatenbank: Status, Duplikat-Pruefung, Suche."""
 import json
 import os
+import re
 import secrets
 import socket
 import sqlite3
@@ -16,6 +17,7 @@ import auswahl
 import db
 import fortschritt
 import gruende
+import ki as kimodul
 import konfig as K
 import lesevergleich
 import notenprobe
@@ -778,8 +780,17 @@ def einstellungen():
         if wahl in ("", "de", "en") and wahl != K.env_wert("NOTEN_SPRACHE").lower():
             K.env_setze("NOTEN_SPRACHE", wahl)
             flash(T("The language applies after a restart."), "success")
+        neu = request.form.get("ki_schluessel", "").strip()            # leer = nichts aendern; der gespeicherte Wert wird nie angezeigt
+        if "ki_entfernen" in request.form:
+            K.env_setze("ANTHROPIC_API_KEY", "")
+        elif re.fullmatch(r"[A-Za-z0-9_-]{20,300}", neu):
+            K.env_setze("ANTHROPIC_API_KEY", neu)
+            db.setze(c, "ki_sperre", 0)                                # ein neuer Schluessel darf sofort versucht werden
+            c.commit()
+        elif neu:
+            flash(T("This does not look like an API key. Nothing was changed."), "danger")
         return redirect(url_for("einstellungen"))
-    return render_template("einstellungen.html", schalter=[(n, t, h, bool(db.hole(c, n, False))) for n, t, h in SCHALTER],
+    return render_template("einstellungen.html", schalter=[(n, t, h, bool(db.hole(c, n, False))) for n, t, h in SCHALTER], ki=kimodul.stand(c),
                            sprache_wahl=K.env_wert("NOTEN_SPRACHE").lower(), ordner=K.NOTEN, da=K.NOTEN.is_dir(), archiv=K.ARCHIV, nextcloud=K.NEXTCLOUD, datei=K.ENV)
 
 

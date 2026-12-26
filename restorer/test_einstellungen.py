@@ -29,6 +29,24 @@ class Einstellungen(unittest.TestCase):
             k.post("/einstellungen", base_url="http://127.0.0.1", data={"sprache": "fr\nNOTEN_PORT=1"})
             self.assertEqual(env.read_text("utf-8"), "# x\nANTHROPIC_API_KEY=abc\n")
 
+    def test_schluessel(self):
+        env = ORT / "ki.env"
+        env.write_text("# x\n", "utf-8")
+        k = server.app.test_client()
+        geheim = "sk-" + "test_" + "a1B_-" * 8
+        sende = lambda **d: k.post("/einstellungen", base_url="http://127.0.0.1", data=d)
+        with mock.patch.object(konfig, "ENV", env):
+            sende(ki_schluessel=geheim)
+            self.assertEqual(env.read_text("utf-8"), f"# x\nANTHROPIC_API_KEY={geheim}\n")
+            seite = k.get("/einstellungen", base_url="http://127.0.0.1").data.decode()
+            self.assertNotIn(geheim, seite)                             # nie wieder ausgeben
+            self.assertIn("Gespeichert", seite)
+            for d in ({}, {"ki_schluessel": ""}, {"ki_schluessel": "kurz"}, {"ki_schluessel": geheim + "\nNOTEN_PORT=1"}):
+                sende(**d)
+                self.assertEqual(env.read_text("utf-8"), f"# x\nANTHROPIC_API_KEY={geheim}\n")
+            sende(ki_entfernen="on")
+            self.assertEqual(env.read_text("utf-8"), "# x\n")
+
     def test_datei(self):
         env = {n: w for n, w in os.environ.items() if not n.startswith("NOTEN_")}
         (ORT / "konfig.py").write_text(pathlib.Path(konfig.__file__).read_text("utf-8"), "utf-8")
