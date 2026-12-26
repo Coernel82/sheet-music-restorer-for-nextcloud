@@ -47,7 +47,7 @@ def naechstes(c):
         WHERE s.art='pdf' AND s.status IN('gelesen','keine_noten') AND s.ordner NOT LIKE 'Eingang%' AND s.ordner NOT LIKE 'Inbox%'
         AND (SELECT count(*) FROM datei d WHERE d.stueck=s.id)=1 AND a.stand='fertig'
         AND s.id NOT IN(SELECT stueck FROM tausch WHERE stand IN('im Bestand','schreibt') OR stand='geht nicht' AND f.am=tausch.auf_am)
-        AND ({GUT} OR f.entscheidung='neu' AND NOT {ALT}) ORDER BY s.id LIMIT 20""").fetchall())
+        AND {auswahl.FREI('tausch', 's.id')} AND ({GUT} OR f.entscheidung='neu' AND NOT {ALT}) ORDER BY s.id LIMIT 20""").fetchall())
 
 
 def _klein(g):

@@ -136,6 +136,7 @@ def weg(b,sperre,kurven,q,linien=()):
         n=max(3,int(.5*q));l=np.arange(1,int(.3*q)+1.)               # ausgefranste Spitzen in Laufrichtung mitnehmen
         X,Y,D=np.r_[X[0]-l[::-1],X,X[-1]+l],np.r_[Y[0]-l[::-1]*(Y[n]-Y[0])/n,Y,Y[-1]+l*(Y[-1]-Y[-1-n])/n],np.r_[l*0+D[0],D,l*0+D[-1]]
         for x,y,dd in zip(X.astype(int),Y,D):
+            if not 0<=x<b.shape[1]:continue                          # Bogen am Bildrand
             r=dd/2+.13*q;o,u=y-r,y+r
             for a,z,ys,_ in linien:                                  # Schmutz zwischen Bogen und Notenlinie gehoert dazu
                 if a<=x<=z:

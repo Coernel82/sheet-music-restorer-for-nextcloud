@@ -16,6 +16,11 @@ AUFBEREITUNG_VON = ("FROM stueck s LEFT JOIN auf_lauf a ON a.stueck=s.id AND a.s
                     " LEFT JOIN aufbereitung f ON f.stueck=s.id")
 AUFBEREITUNG_OFFEN = "a.stueck IS NULL AND f.entscheidung IS NULL"
 
+def FREI(art, spalte):
+    """nicht ausgesetzt, siehe Arbeiter.aussetzen"""
+    return f"{spalte} NOT IN(SELECT id FROM ausgesetzt WHERE art='{art}' AND bis>strftime('%s','now')+0)"
+
+
 # weisse Raender; laengere Dateien erst, wenn ihre Lieder gesucht sind
 RAENDER_VON = "FROM stueck s LEFT JOIN zuschnitt z ON z.stueck=s.id LEFT JOIN band b ON b.stueck=s.id"
 RAENDER_ART = f"s.art='pdf' AND coalesce(s.ordner,'') NOT LIKE 'Eingang%' AND coalesce(s.ordner,'') NOT LIKE 'Inbox%' AND {NICHT_AUFBEREITET}"

@@ -108,6 +108,7 @@ class Arbeiter:
         self.modell, self.fragen = None, 0                                # gerade geladenes Ollama-Modell, Anfragen seit dem Laden
         self.modelle_da, self.text_fehler, self.t_text_sperre = None, 0, 0
         self.probe_dran = False
+        self.jetzt = None                                                 # (Art, Nummer), woran dieser Schritt arbeitet
         self.t_probe = 0                                              # Ende der letzten Runde Notenproben
         self.auf, self.t_auf = None, 0                                    # Nebenprozess: Aufbereitung der Scans
 
@@ -302,7 +303,7 @@ class Arbeiter:
     def band_naechster(self):
         """angefangener Band zuerst, dann laengere Einzelstuecke (koennen mehrere Lieder enthalten), dann die Baende"""
         return self.c.execute(f"""SELECT s.*, b.stand FROM stueck s LEFT JOIN band b ON b.stueck=s.id
-            WHERE {auswahl.BAND} AND s.status IN('gelesen','keine_noten') AND coalesce(b.stand,'')<>'fertig'
+            WHERE {auswahl.BAND} AND s.status IN('gelesen','keine_noten') AND coalesce(b.stand,'')<>'fertig' AND {auswahl.FREI('band', 's.id')}
             ORDER BY b.stand IS NULL, s.sammelband, s.titel COLLATE NOCASE, s.id LIMIT 1""").fetchone()
 
     def band_schritt(self, s):
@@ -452,6 +453,7 @@ class Arbeiter:
         db.ereignis(self.c, "sicherung", T("Weekly database backup saved"))
 
     def probe(self, p):
+        self.jetzt = "noten", p["stueck"]
         self.pruefe()
         self.melde("probe", T("comparing the music before and after restoration"), p["stueck"], p["titel"])
         notenprobe.pruefen(self.c, p, lambda b: self.omr.lesen(b, self.pruefe))
@@ -459,14 +461,26 @@ class Arbeiter:
 
     def spiel_lesen(self, p):
         """eine Seite eines Stuecks ohne Aufbereitung fuer den Player lesen"""
+        self.jetzt = "spiel", p["stueck"]
         self.pruefe()
         self.melde("probe", T("reading the music for the player"), p["stueck"], p["titel"])
         spielquelle.lese_schritt(self.c, p, lambda b: self.omr.lesen(b, self.pruefe))
         return 0
 
+    def frei(self, art, nr=0):
+        return not self.c.execute("SELECT 1 FROM ausgesetzt WHERE art=? AND id=? AND bis>?", (art, nr, time.time())).fetchone()
+
+    def aussetzen(self, e):
+        """viermal nacheinander an derselben Sache gescheitert: einen Tag ruhen lassen, sonst haelt eine kaputte Datei alles auf"""
+        art, nr = self.jetzt
+        self.c.execute("INSERT OR REPLACE INTO ausgesetzt VALUES(?,?,?,?)", (art, nr, time.time() + 86400, f"{type(e).__name__}: {e}"[:300]))
+        self.c.commit()
+        log.warning("ausgesetzt: %s %s", art, nr)
+
     # ---- Hauptschleife -------------------------------------------------
     def schritt(self):
         """-> Sekunden bis zum naechsten Schritt"""
+        self.jetzt = None
         self.drosseln()
         modus = self.modus()
         if time.time() - self.t_inventur > K.RESCAN_S and modus != "pause":
@@ -486,21 +500,27 @@ class Arbeiter:
             raise Unterbrochen(g)
         while liste := db.hole(self.c, "neu_vergleichen", []):           # nach jedem Stueck merken, damit ein Neustart nicht von vorn beginnt
             s = self.c.execute("SELECT * FROM stueck WHERE id=? AND status='gelesen'", (liste[0],)).fetchone()
-            if s:
+            self.jetzt = "neu", liste[0]
+            if s and self.frei(*self.jetzt):
                 self.vergleichen(liste[0], s["titel"])
             db.setze(self.c, "neu_vergleichen", [x for x in db.hole(self.c, "neu_vergleichen", []) if x != liste[0]])
         neu = self.c.execute("SELECT max(am) FROM seite").fetchone()[0] or 0
         alt = db.hole(self.c, "tonart") or {}
-        if neu > alt.get("seite", 0) and time.time() - alt.get("am", 0) > 3600:
+        if neu > alt.get("seite", 0) and time.time() - alt.get("am", 0) > 3600 and self.frei("tonart"):
+            self.jetzt = "tonart", 0
             self.melde("vergleicht", T("looking for the same pieces in another key"))
             fassungen.speichern(self.c, self.pruefe)
             db.setze(self.c, "tonart", dict(am=time.time(), seite=neu))
-        if db.hole(self.c, "pfade_neu", False):
+        self.jetzt = "ausfuhr", 0
+        if self.frei("ausfuhr") and db.hole(self.c, "pfade_neu", False):
             ausfuhr.ausfuehren(self.c, schnell=True)
-        if t := umbenennen.schritt(self.c, self.pruefe):
+        self.jetzt = "namen", 0
+        if self.frei("namen") and (t := umbenennen.schritt(self.c, self.pruefe)):
             log.info("Dateinamen: %s", t)
             return 0
+        self.jetzt = None
         if z := tausch.naechstes(self.c):
+            self.jetzt = "tausch", z["id"]
             self.melde("raender", T("applying the restored version"), z["id"], z["titel"])
             log.info("Tausch %s: %s", z["schluessel"], tausch.tauschen(self.c, z))
             return 0
@@ -508,17 +528,19 @@ class Arbeiter:
             log.info("automatisch aussortiert: %s", t)
             return 0
         if p := komplett.naechstes(self.c):
+            self.jetzt = "paar", p
             self.melde("vergleicht", T("all pages of a duplicate pair"), None, None)
             komplett.pruefen(self.c, p, self.pruefe)
             return 0
         if time.time() > db.hole(self.c, "raender_sperre", 0) and (z := zuschnitt.naechstes(self.c)):
+            self.jetzt = "raender", z["id"]
             self.melde("raender", T("hiding white margins, adding the table of contents"), z["id"], z["titel"])
             t = zuschnitt.ausblenden(self.c, z, self.pruefe)
             log.info("Raender %s: %s", z["schluessel"], t)
             if t.startswith("gerade"):
                 db.setze(self.c, "raender_sperre", time.time() + 900)
             return 0
-        s = self.c.execute("SELECT * FROM stueck WHERE status='offen' AND seiten>0 ORDER BY prio DESC, titel COLLATE NOCASE, id LIMIT 1").fetchone()
+        s = self.c.execute(f"SELECT * FROM stueck WHERE status='offen' AND seiten>0 AND {auswahl.FREI('liest', 'id')} ORDER BY prio DESC, titel COLLATE NOCASE, id LIMIT 1").fetchone()
         offen = self.text_offen() if time.time() > self.t_text_sperre else []
         if offen and (s is None or len(offen) >= 40 or s["prio"] < 2 and self.c.execute(
                 f"SELECT 1 FROM stueck WHERE prio=2 AND id IN({','.join(map(str, offen))}) LIMIT 1").fetchone()):
@@ -545,6 +567,7 @@ class Arbeiter:
         if p and (self.probe_dran or not (s or band)):
             return self.probe(p)
         if s:
+            self.jetzt = "liest", s["id"]
             self.stueck_lesen(s)
             return 0
         # Player fuer saubere Stuecke: nach neuen Noten und Notenproben, im Wechsel mit den Sammelbaenden (nicht, solange Gemma dort Titel liest)
@@ -552,6 +575,7 @@ class Arbeiter:
         if sp and (self.probe_dran or not band):
             return self.spiel_lesen(sp)
         if band:
+            self.jetzt = "band", band["id"]
             self.band_schritt(band)
             return 0
         self.alles_aus()
@@ -576,6 +600,9 @@ class Arbeiter:
                     self.melde("wartet", T("Problem, will try again: {error}", error=str(e)[:200]))
                     if fehler in (1, 5):
                         db.ereignis(self.c, "fehler", str(e)[:300])
+                    if fehler >= 4 and self.jetzt:
+                        self.aussetzen(e)
+                        fehler = 0
                 except sqlite3.Error:
                     pass
                 pause = min(900, 15 * 2 ** fehler)

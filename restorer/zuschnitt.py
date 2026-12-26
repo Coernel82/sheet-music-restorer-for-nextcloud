@@ -262,7 +262,7 @@ def naechstes(c):
     return abgleich.erstes(c, c.execute(f"""SELECT s.* {A.RAENDER_VON}
         WHERE {A.RAENDER_ART} AND s.status IN('gelesen','keine_noten') AND z.stueck IS NULL
         AND {A.RAENDER_LIEDER_DA}
-        AND {A.OHNE_OFFENES_DUPLIKAT}
+        AND {A.OHNE_OFFENES_DUPLIKAT} AND {A.FREI('raender', 's.id')}
         AND coalesce(s.groesse,0)*9<?                                -- gemessen: Lesen und Anhaengen brauchen das 5- bis 9-fache der Dateigroesse
         ORDER BY s.sammelband, s.id LIMIT 20""", (max(300, leerlauf.ram_frei_mb() - 800) * 1e6,)).fetchall())
 

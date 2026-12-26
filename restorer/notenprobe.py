@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 
 from PIL import Image
 
+import auswahl
 import konfig as K
 from sprache import T
 
@@ -111,8 +112,8 @@ def angabenvergleich(bilder):
 
 
 def naechstes(c):
-    return c.execute("""SELECT f.stueck, f.am, s.titel FROM aufbereitung f JOIN stueck s ON s.id=f.stueck LEFT JOIN auf_noten n ON n.stueck=f.stueck AND n.seite=0
-        WHERE f.entscheidung IS NULL AND (n.stand IS NULL OR n.stand<>f.am) ORDER BY f.am LIMIT 1""").fetchone()
+    return c.execute(f"""SELECT f.stueck, f.am, s.titel FROM aufbereitung f JOIN stueck s ON s.id=f.stueck LEFT JOIN auf_noten n ON n.stueck=f.stueck AND n.seite=0
+        WHERE f.entscheidung IS NULL AND (n.stand IS NULL OR n.stand<>f.am) AND {auswahl.FREI('noten', 'f.stueck')} ORDER BY f.am LIMIT 1""").fetchone()
 
 
 def spielbar(ort):

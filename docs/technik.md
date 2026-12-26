@@ -140,7 +140,7 @@ Systeme und Köpfe. Der Aufbereiter misst im Wechsel mit der Aufbereitung je ein
 - `aufbereitung/spieldaten.py <Stück> <Seiten> <Zielordner>` verbindet die von homr gelesenen Noten mit der Lage der Systeme,
   Taktstriche und Notenköpfe aus der Aufbereitung und schreibt `spiel.json`. Nach jeder neuen Aufbereitung erneut ausführen.
 - Klang: Aufnahmen in `static/klang` (Herkunft und Lizenz in `QUELLEN.txt`), kein MIDI-Klang des Systems.
-- Noch nicht berücksichtigt: Wiederholungen, Sprünge und Tempowechsel. Takte, deren Notenwerte nicht aufgehen, werden gemeldet.
+- Wiederholungen, Klammern, Sprünge und gedruckte Tempoangaben werden gespielt, soweit sie sicher erkannt sind. Takte, deren Notenwerte nicht aufgehen, werden gemeldet.
 
 - Akkordvorschläge (`akkordvorschlag.py`, nur auf Wunsch): `akkorddruck.py` sieht nach, ob schon Akkorde gedruckt sind (gemerkt in `akkorddruck.json` neben den Spieldaten),
   sonst rechnet `akkorde.py` Vorschläge aus den gelesenen Noten. Sie stehen nur im Player, nicht in den Noten.
@@ -273,3 +273,7 @@ Taucht sie wieder auf, trägt die Inventur sie sofort als sicheres Duplikat ein,
 ## Dateigröße
 `aufbereitung/kurven.py` ersetzt die aus kurzen Geraden bestehenden Umrisse durch Bezierkurven (Abweichung höchstens 0,22 Pixel bei 400 dpi, rund 0,014 mm).
 Blasse Reste liegen als Bild mit 16 Graustufen dahinter. Beides zusammen: rund 60 % kleiner bei gleichem Aussehen.
+
+## Wenn etwas immer wieder scheitert
+
+Scheitert der Arbeiter viermal nacheinander an derselben Datei oder Aufgabe, ruht sie einen Tag (Tabelle `ausgesetzt`), alles andere läuft weiter.

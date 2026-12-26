@@ -102,6 +102,8 @@ CREATE TABLE IF NOT EXISTS kennung(      -- fruehere Fassungen je Stueck, siehe 
   sha1 TEXT PRIMARY KEY, stueck INTEGER, was TEXT, am REAL);
 CREATE TABLE IF NOT EXISTS tonart(          -- gleiches Stueck in anderer Tonart (fassungen.py), nur Anzeige
   a INTEGER, b INTEGER, abstand INTEGER, grund TEXT, abweichungen TEXT, am REAL, PRIMARY KEY(a, b));
+CREATE TABLE IF NOT EXISTS ausgesetzt(     -- woran der Arbeiter mehrmals hintereinander gescheitert ist: ruht bis dahin, alles andere geht weiter
+  art TEXT, id INTEGER, bis REAL, grund TEXT, PRIMARY KEY(art, id));
 CREATE TABLE IF NOT EXISTS zustand(name TEXT PRIMARY KEY, wert TEXT, am REAL);
 CREATE TABLE IF NOT EXISTS ereignis(id INTEGER PRIMARY KEY, am REAL, art TEXT, text TEXT);
 -- Tabellen des alten Indexers, bei neuen Nutzern leer

@@ -15,6 +15,7 @@ HIER = pathlib.Path(__file__).resolve().parent
 BESTAND = next(q for p in (HIER, *HIER.parents) for q in (p, p / "restorer") if (q / "konfig.py").is_file())
 sys.path[:0] = [p for p in (str(BESTAND), str(BESTAND / "aufbereitung")) if p not in sys.path]
 
+import auswahl  # noqa: E402
 import konfig as K  # noqa: E402
 
 FASSUNG = 1                        # hochzaehlen, wenn besser gemessen wird: dann wird neu gemessen und neu gelesen
@@ -162,8 +163,8 @@ def merken(c, i, sha1, stand, grund):
 def naechste_lesung(c):
     """gemessenes Stueck, das noch auf homr wartet; angefangene und kurze zuerst, damit bald etwas spielbar ist"""
     c.execute(TABELLE)
-    return c.execute("""SELECT l.stueck, l.sha1, s.titel FROM spielbar_lauf l JOIN stueck s ON s.id=l.stueck
-        WHERE l.stand='gemessen' AND s.status='gelesen' ORDER BY s.prio DESC, l.am, l.stueck LIMIT 1""").fetchone()
+    return c.execute(f"""SELECT l.stueck, l.sha1, s.titel FROM spielbar_lauf l JOIN stueck s ON s.id=l.stueck
+        WHERE l.stand='gemessen' AND s.status='gelesen' AND {auswahl.FREI('spiel', 'l.stueck')} ORDER BY s.prio DESC, l.am, l.stueck LIMIT 1""").fetchone()
 
 
 def ungelesen(ordner):

@@ -155,7 +155,7 @@ def pruefen(c, paar, pruefe=lambda: None):
 
 
 def naechstes(c):
-    r = c.execute(f"SELECT p.id FROM paar p LEFT JOIN komplett k ON k.paar=p.id WHERE {A.PAAR_ZU_PRUEFEN} ORDER BY p.id LIMIT 1",
+    r = c.execute(f"SELECT p.id FROM paar p LEFT JOIN komplett k ON k.paar=p.id WHERE {A.PAAR_ZU_PRUEFEN} AND {A.FREI('paar', 'p.id')} ORDER BY p.id LIMIT 1",
                   ("%" + STAND,)).fetchone()
     return r and r[0]
 

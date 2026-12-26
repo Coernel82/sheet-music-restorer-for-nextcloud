@@ -237,7 +237,7 @@ def hals_suchen(b,q,koepfe,A,se,md):
         best=None
         for ri in(1,-1):          # rechts hoch, links runter
             for x in range(int(cx+ri*.93*A-.2*q),int(cx+ri*.93*A+.2*q)+1):
-                if not 2<x<W-3:continue
+                if not max(2,int(.3*q)-1)<x<W-max(3,int(.3*q)):continue
                 ya,yz=(int(cy-5*q),int(cy-.35*q)) if ri>0 else (int(cy+.35*q),int(cy+5*q))
                 if ya<0 or yz>=H:continue
                 z=V[ya:yz,x-1:x+2].any(1);k=int(.3*q);bre=(V[ya:yz,x-k]&V[ya:yz,x+k]);z=z[::-1] if ri>0 else z
