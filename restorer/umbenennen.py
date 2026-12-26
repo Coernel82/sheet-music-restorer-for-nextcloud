@@ -62,12 +62,12 @@ def bildtitel(c):
     if db.hole(c, "bildtitel") == stand():
         return 0
     war = {r[0]: r[1] for r in c.execute("SELECT id,titel FROM stueck WHERE art='bild'")}
-    n = 0
+    n, ki = 0, dict(c.execute("SELECT stueck,neu FROM titelki WHERE stand='aendern'").fetchall())
     for z in namen.alle(namen.lesen(K.DB), str(K.NOTEN)):
         i, p = z["s"]["id"], z["p"]
-        if i not in war or p["sicherheit"] < 1 or z["konflikt"]:
+        if i not in war or i not in ki and (p["sicherheit"] < 1 or z["konflikt"]):
             continue
-        neu = namen.zusammen(p["titel"], p["neben"], p["komp"], p["klammer"], "", namen.MAX_BYTES)
+        neu = ki.get(i) or namen.zusammen(p["titel"], p["neben"], p["komp"], p["klammer"], "", namen.MAX_BYTES)
         if neu and neu != war[i]:
             c.execute("UPDATE stueck SET titel=? WHERE id=?", (neu, i))
             n += 1
@@ -127,6 +127,7 @@ def von_hand(c, sid, neu):
     zurueck = os.path.basename(ziel) == os.path.basename(alt)
     c.execute("INSERT OR REPLACE INTO umbenannt VALUES(?,?,?,?,?,?,?)", (sid, alt, r["neu"] if zurueck and r else os.path.basename(ziel), "Hand", T("by you"),
                                                                         "bleibt" if zurueck else "umbenannt", time.time()))
+    c.execute("UPDATE titelki SET stand='erledigt' WHERE stueck=?", (sid,))
     c.commit()
     db.setze(c, "pfade_neu", True)                                       # die App soll den neuen Pfad kennen
     return ziel
@@ -156,7 +157,9 @@ def schritt(c, pruefe=lambda: None):
         except ValueError as e:
             if str(e) == ABGLEICH or str(e).startswith(GESPERRT.split("{error}")[0]):     # spaeter wieder
                 continue
-            c.execute("UPDATE umbenannt SET stand='bleibt',grund=?,am=? WHERE stueck=?", (str(e), time.time(), g["stueck"]))
+            jetzt = c.execute("SELECT pfad FROM datei WHERE stueck=?", (g["stueck"],)).fetchone()
+            schon = bool(jetzt) and os.path.basename(jetzt[0]) != os.path.basename(g["alt"])     # frueher schon umbenannt: das bleibt so stehen
+            c.execute("UPDATE umbenannt SET stand=?,grund=?,am=? WHERE stueck=?", ("umbenannt" if schon else "bleibt", str(e), time.time(), g["stueck"]))
         else:
             n += 1
             c.execute("UPDATE umbenannt SET stand='umbenannt',neu=?,am=? WHERE stueck=?", (os.path.basename(ziel), time.time(), g["stueck"]))

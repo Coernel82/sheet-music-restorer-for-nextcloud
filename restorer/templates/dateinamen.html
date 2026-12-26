@@ -14,17 +14,19 @@
 {% if not zeilen %}<p class="leer">{{ T("Nothing here.") }}</p>{% endif %}
 <ul class="namen">
 {% for z in zeilen %}
-  {% set jetzt = z['pfad'].split('\\')[-1] %}
+  {% set jetzt = z['titel'] if tab == 'ki' and z['art'] == 'bild' else z['pfad'].split('\\')[-1] %}
   <li class="card">
     <p class="text-muted small mb-0">{{ z['pfad'].split('\\')[:-1]|join(' › ') }}</p>
     <p class="mb-0"><a href="{{ url_for('datei', stueck_id=z['stueck']) }}" target="_blank" rel="noopener">{{ jetzt }}</a></p>
     {% if tab == 'umbenannt' %}<p class="text-muted small mb-0">{{ T("Before: {name}", name=z['alt'].split('\\')[-1]) }}</p>
-    {% elif tab == 'bleibt' %}<p class="text-muted small mb-0">{{ z['grund'] }}</p>{% endif %}
+    {% elif tab in ('bleibt', 'ki') %}<p class="text-muted small mb-0">{{ z['grund'] }}</p>{% endif %}
     <form method="post" action="{{ url_for('dateiname_aendern', stueck_id=z['stueck']) }}">
       <input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="q" value="{{ q }}">
-      <input class="form-control" name="name" value="{{ jetzt if tab == 'umbenannt' else z['neu'] }}" maxlength="250" required aria-label="{{ T("New name for {name}", name=jetzt) }}">
+      <input class="form-control" name="name" value="{{ jetzt if tab == 'umbenannt' or not z['neu'] else z['neu'] }}" maxlength="250" required aria-label="{{ T("New name for {name}", name=jetzt) }}">
       <button class="btn">{{ T("Rename") }}</button>
     </form>
+    {% if tab == 'ki' %}<form method="post" action="{{ url_for('dateiname_aendern', stueck_id=z['stueck']) }}">
+      <input type="hidden" name="q" value="{{ q }}"><button class="btn" name="behalten" value="1">{{ T("Keep the current name") }}</button></form>{% endif %}
     {% if tab == 'umbenannt' %}<form method="post" action="{{ url_for('dateiname_aendern', stueck_id=z['stueck']) }}">
       <input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="name" value="{{ z['alt'].split('\\')[-1] }}">
       <button class="btn">{{ T("Restore old name") }}</button></form>{% endif %}

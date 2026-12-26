@@ -24,6 +24,7 @@ import lesevergleich
 import notenprobe
 import sprache
 import tausch
+import titelki
 import umbenennen
 from sprache import T
 
@@ -755,7 +756,7 @@ def aufbereitung_entscheiden(stueck_id):
 # Dateinamen
 # ---------------------------------------------------------------------------
 
-NAMEN_TABS = {"umbenannt": T("Renamed"), "geplant": T("Still to come"), "bleibt": T("Left unchanged")}
+NAMEN_TABS = {"umbenannt": T("Renamed"), "geplant": T("Still to come"), "bleibt": T("Left unchanged"), "ki": T("AI suggestions")}
 
 
 @app.route("/hilfe")
@@ -771,6 +772,7 @@ SCHALTER = [
     ("inhaltsverzeichnis", T("Add tables of contents"), T("Collections without a table of contents get one listing the songs found.")),
     ("auto_aussortieren", T("Set aside certain duplicates"), T("Moves the weaker version to _Duplicates when all pages are identical. Nothing is deleted.")),
     ("umbenennen", T("Name files consistently"), T("Pattern: title – musical, film or performer – composer [version]. Every rename can be undone.")),
+    ("titel_ki", T("Let the AI correct clumsy titles"), T("Needs an API key and consistent file names switched on. Sends file name, folder, printed title and lyrics to Anthropic, in unclear cases also the first page. Only well-supported corrections are applied; the rest appears as a suggestion under File names.")),
 ]
 
 @app.route("/einstellungen", methods=["GET", "POST"])
@@ -809,15 +811,29 @@ def dateinamen():
     q = request.args.get("q", "").strip()[:200]
     zahlen = dict(c.execute("SELECT u.stand,count(*) FROM umbenannt u JOIN datei d ON d.stueck=u.stueck GROUP BY 1").fetchall())
     muster = "%" + q.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
-    zeilen = c.execute("SELECT u.*,d.pfad FROM umbenannt u JOIN datei d ON d.stueck=u.stueck WHERE u.stand=? AND (u.alt LIKE ? ESCAPE '!' OR d.pfad LIKE ? ESCAPE '!')"
+    zahlen["ki"] = c.execute("SELECT count(DISTINCT t.stueck) FROM titelki t JOIN datei d ON d.stueck=t.stueck WHERE t.stand IN('vorschlag','unsicher')").fetchone()[0]
+    if tab == "ki":
+        zeilen = c.execute("SELECT t.stueck,t.neu,t.grund,min(d.pfad) AS pfad,s.titel,s.art FROM titelki t JOIN datei d ON d.stueck=t.stueck JOIN stueck s ON s.id=t.stueck"
+                           " WHERE t.stand IN('vorschlag','unsicher') AND (t.neu LIKE ? ESCAPE '!' OR d.pfad LIKE ? ESCAPE '!') GROUP BY t.stueck ORDER BY pfad COLLATE NOCASE LIMIT 201",
+                           (muster, muster)).fetchall()
+    else:
+        zeilen = c.execute("SELECT u.*,d.pfad FROM umbenannt u JOIN datei d ON d.stueck=u.stueck WHERE u.stand=? AND (u.alt LIKE ? ESCAPE '!' OR d.pfad LIKE ? ESCAPE '!')"
                        " ORDER BY d.pfad COLLATE NOCASE LIMIT 201", (tab, muster, muster)).fetchall()
     return render_template("dateinamen.html", tabs=NAMEN_TABS, tab=tab, q=q, zahlen=zahlen, zeilen=zeilen[:200], mehr=len(zeilen) > 200)
 
 
 @app.route("/dateinamen/<int:stueck_id>", methods=["POST"])
 def dateiname_aendern(stueck_id):
+    if "behalten" in request.form:                                      # KI-Vorschlag abgelehnt
+        get_db().execute("UPDATE titelki SET stand='erledigt' WHERE stueck=?", (stueck_id,))
+        get_db().commit()
+        return redirect(url_for("dateinamen", tab="ki", q=request.form.get("q") or None))
+    name = request.form.get("name", "").strip()[:250]
     try:
-        ziel = umbenennen.von_hand(get_db(), stueck_id, request.form.get("name", "").strip()[:250])
+        if request.form.get("tab") == "ki" and titelki.bild_benennen(get_db(), stueck_id, name):
+            flash(T("The file is now called: {name}", name=name), "success")
+            return redirect(url_for("dateinamen", tab="ki", q=request.form.get("q") or None))
+        ziel = umbenennen.von_hand(get_db(), stueck_id, name)
         flash(T("The file is now called: {name}", name=os.path.basename(ziel)), "success")
     except ValueError as e:
         flash(str(e), "danger")

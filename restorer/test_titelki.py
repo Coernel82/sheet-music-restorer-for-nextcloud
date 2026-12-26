@@ -1,0 +1,118 @@
+"""Titel von der KI pruefen lassen: eigene Datenbank, nachgestellte KI, kein Netz. Aufruf: python -m unittest test_titelki"""
+import types
+import unittest
+from unittest import mock
+
+import test_umbenennen as TU
+from test_umbenennen import KOPF, U, bestand, db, server
+import abgleich
+import ki
+import konfig as K
+import titelki as t
+
+
+class Attrappe:
+    """gibt je Modell vorbereitete Antworten: {Modell: {nr: (urteil, titel, werk, komponist, fassung)}}"""
+    def __init__(self, antworten):
+        self.antworten, self.rufe, self.messages = antworten, [], self
+
+    def parse(self, model, messages, output_format, **k):
+        text = messages[0]["content"][-1]["text"]
+        self.rufe.append((model, len(messages[0]["content"])))
+        zeile = output_format.model_fields["namen"].annotation.__args__[0]
+        n = [zeile(nr=i, grund="g", urteil=x[0], titel=x[1], werk=x[2], komponist=x[3], fassung=x[4]) for i, x in self.antworten[model].items() if f'"nr": {i},' in text]
+        return types.SimpleNamespace(stop_reason="end_turn", parsed_output=output_format(namen=n), usage=types.SimpleNamespace(input_tokens=1000, output_tokens=100))
+
+
+class Titel(unittest.TestCase):
+    setUp0, lege, dateien = TU.Umbenennen.setUp, TU.Umbenennen.lege, TU.Umbenennen.dateien
+
+    def setUp(self):
+        self.setUp0()
+        db.setze(self.c, "titel_ki", True)
+        for p in (mock.patch.object(ki, "schluessel", lambda: "x"), mock.patch.object(U.zuschnitt, "abgleich_laeuft", lambda: True),
+                  mock.patch.object(abgleich, "angekommen", lambda p: True), mock.patch.object(ki, "_bild", lambda c, s, n: dict(type="image"))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def stand(self, i):
+        r = self.c.execute("SELECT stand,neu FROM titelki WHERE stueck=?", (i,)).fetchone()
+        return r and tuple(r)
+
+    def fertig(self, i, stand="bleibt"):
+        self.c.execute("INSERT INTO umbenannt SELECT id,schluessel,'','niedrig','',?,0 FROM stueck WHERE id=?", (stand, i))
+        self.c.commit()
+
+    def a(self, titel, gedruckt="", **k):
+        return dict(dict(id=1, titel=titel, ordner="Pop", datei=titel + ".pdf", art="pdf", seiten=3, band=False, gedruckt=gedruckt, komponist="", arrangeur="", text=""), **k)
+
+    def test_gegenprobe(self):
+        self.assertEqual(t.erfunden("Ain't No Sunshine – Bill Withers", self.a("Aintnosunshine – Bill Withers")), [])
+        self.assertEqual(t.erfunden("Ich gehör nur mir", self.a("Ich gehör nur mirr")), [])
+        self.assertEqual(t.erfunden("Feelings – Morris Albert", self.a("Feelings")), ["Morris", "Albert"])
+        self.assertEqual(t.verloren("352 - Chicago - hard_to_say_im_sorry_chicago", "Hard to Say I'm Sorry – Chicago"), [])
+        self.assertEqual(t.verloren("Bill (low) SATB v2", "Bill [SATB]"), ["low", "v2"])
+        self.assertEqual(t.verloren("Morgen schon—Auszugsversion", "One Day More [Auszugsversion]"), ["Morgen", "schon"])
+
+    def test_verbessern_vorschlagen_lassen(self):
+        gut, holprig, verlust = self.lege(r"Pop\Adia.pdf", "ADIA"), self.lege(r"Pop\hard_to_say_im_sorry.pdf", "HARD TO SAY I'M SORRY"), self.lege(r"Pop\Bill (low).pdf", "BILL")
+        for i in (gut, holprig, verlust):
+            self.fertig(i)
+        x = Attrappe({K.KI_MODELL_KLEIN: {gut: ("ok", "", "", "", ""), holprig: ("aendern", "Hard to Say I'm Sorry", "Chicago", "", ""), verlust: ("aendern", "Bill", "", "", "")},
+                      K.KI_MODELL: {verlust: ("aendern", "Bill", "", "", "")}})
+        t.schritt(self.c, x)
+        self.assertEqual(x.rufe, [(K.KI_MODELL_KLEIN, 1), (K.KI_MODELL, 2)])       # nur der heikle Fall geht mit Bild ans grosse Modell
+        self.assertEqual(self.stand(gut), ("ok", ""))
+        self.assertEqual(self.stand(verlust), ("vorschlag", "Bill"))
+        U.schritt(self.c)
+        self.assertEqual(self.dateien(), ["Pop/Adia.pdf", "Pop/Bill (low).pdf", "Pop/Hard to Say I'm Sorry.pdf"])   # Chicago ist nirgends belegt
+        self.assertIsNone(t.schritt(self.c, x))                                    # nichts doppelt fragen
+        self.assertAlmostEqual(db.hole(self.c, "ki_kosten"), (1000 * .1 + 100 * .5 + 1000 * 2 + 100 * 10) / 1e6)
+        web = server.app.test_client()
+        self.assertIn("Bill (low).pdf", web.get("/dateinamen?tab=ki", headers=KOPF).get_data(as_text=True))
+        U.von_hand(self.c, holprig, "hard_to_say_im_sorry.pdf")                    # zurueck, und dabei bleibt es
+        self.assertIn("Pop/hard_to_say_im_sorry.pdf", self.dateien())
+        self.assertIsNone(t.schritt(self.c, x))
+
+    def test_bildserie_und_so_lassen(self):
+        o = TU.ORT / "Noten" / "Pop/HARD_TO_SAY"
+        o.mkdir(parents=True)
+        for n in (1, 2):
+            (o / f"x_{n}.jpg").write_bytes(b"bild%d" % n)
+            TU.os.utime(o / f"x_{n}.jpg", (1e9, 1e9))
+            TU.tausch.erstellt_am(o / f"x_{n}.jpg", 1e9)
+        bestand.inventur(self.c)
+        i, = self.c.execute("SELECT id FROM stueck WHERE art='bild'").fetchone()
+        self.c.execute("UPDATE stueck SET status='gelesen',gelesen=1")
+        self.c.execute("INSERT INTO liedtext(stueck,titel) VALUES(?,'Hard to Say')", (i,))
+        U.bildtitel(self.c)
+        j = self.lege(r"Pop\Bill (low).pdf", "BILL")
+        self.fertig(j)
+        t.schritt(self.c, Attrappe({K.KI_MODELL_KLEIN: {i: ("aendern", "Hard to Say", "", "", ""), j: ("aendern", "Bill", "", "", "")}, K.KI_MODELL: {j: ("aendern", "Bill", "", "", "")}}))
+        U.bildtitel(self.c)
+        titel = lambda: self.c.execute("SELECT titel FROM stueck WHERE id=?", (i,)).fetchone()[0]
+        self.assertEqual(titel(), "Hard to Say")
+        web = server.app.test_client()
+        web.post(f"/dateinamen/{i}", data={"name": "Hard to Say 2", "tab": "ki"}, headers=KOPF)
+        self.assertEqual(titel(), "Hard to Say 2")
+        U.bildtitel(self.c)
+        self.assertEqual((titel(), sorted(x.name for x in o.iterdir())), ("Hard to Say 2", ["x_1.jpg", "x_2.jpg"]))
+        web.post(f"/dateinamen/{j}", data={"behalten": "1", "tab": "ki"}, headers=KOPF)
+        self.assertNotIn("Bill (low)", web.get("/dateinamen?tab=ki", headers=KOPF).get_data(as_text=True))
+        self.assertIn("Pop/Bill (low).pdf", self.dateien())
+        self.assertIsNone(t.schritt(self.c, Attrappe({})))
+
+    def test_ohne_schalter_oder_geld(self):
+        self.fertig(self.lege(r"Pop\a_b.pdf", "A B"))
+        db.setze(self.c, "titel_ki", False)
+        self.assertIsNone(t.schritt(self.c, Attrappe({})))
+        db.setze(self.c, "titel_ki", True)
+        db.setze(self.c, "ki_kosten", K.KI_LIMIT_USD)
+        self.assertIsNone(t.schritt(self.c, Attrappe({})))
+
+    def test_buch_behaelt_seinen_namen(self):
+        self.assertTrue(t.bauen(self.a("James_Blunt_-_Back_to_Bedlam", "High", seiten=40), types.SimpleNamespace(titel="High", werk="James Blunt", komponist="", fassung="Back to Bedlam"))[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

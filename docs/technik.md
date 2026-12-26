@@ -267,6 +267,9 @@ Das Zeichen „Aufbereitet“ in den Listen verschwindet, sobald 99 % der Scans 
 `Titel – Musical, Film oder Interpret – Komponist [Fassung].pdf`, je Stück einmal, Ordner bleiben. Ist die Reihenfolge geraten, der Titel widersprüchlich
 oder der Name schon vergeben, bleibt der alte Name (Seite „Dateinamen“ im Menü, dort auch zurücknehmen oder selbst benennen). Schalter: Zustand `umbenennen`.
 
+`titelki.py` (Schalter `titel_ki`): Haiku prüft alle Namen stapelweise als Text, Sonnet nur Unklares mit erster Notenseite und Liedtext. Übernommen wird nur, was belegt ist und keine Angabe
+verliert; der Rest steht unter „Dateinamen“ → „KI-Vorschläge“. Jedes Stück wird einmal geprüft, von Hand Benanntes nie.
+
 **Reihenfolge ist wichtig** (`abgleich.py`): Inhalt und Name einer Datei dürfen nie beide geändert sein, bevor der Nextcloud-Client die erste Änderung
 hochgeladen hat. Sonst hält er sie für eine neue Datei, und Schlagworte und Freigaben sind weg.
 

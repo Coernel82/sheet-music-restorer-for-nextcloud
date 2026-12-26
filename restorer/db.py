@@ -87,6 +87,9 @@ CREATE TABLE IF NOT EXISTS tausch(      -- aufbereitete Fassung im Bestand, Orig
 CREATE TABLE IF NOT EXISTS umbenannt(   -- Dateinamen nach der Regel, siehe umbenennen.py; eine Zeile je geprueftem Stueck
   stueck INTEGER PRIMARY KEY, alt TEXT, neu TEXT,     -- alt mit Ordner, neu nur der Name
   sicherheit TEXT, grund TEXT, stand TEXT, am REAL);  -- stand: geplant, umbenannt, bleibt, passt
+CREATE TABLE IF NOT EXISTS titelki(     -- Titel von der KI geprueft, siehe titelki.py
+  stueck INTEGER PRIMARY KEY, kennung TEXT,           -- wofuer das Urteil gilt: Name, Ordner, gedruckter Titel
+  stand TEXT, neu TEXT, grund TEXT, modell TEXT, am REAL);  -- stand: ok, aendern, vorschlag, unsicher, erledigt
 CREATE TABLE IF NOT EXISTS auf_lauf(     -- welche Stuecke die automatische Aufbereitung schon hatte, siehe aufbereitung/aufbereiter.py
   stueck INTEGER PRIMARY KEY, sha1 TEXT, fassung INTEGER,
   stand TEXT,                        -- fertig, ausgelassen, fehler

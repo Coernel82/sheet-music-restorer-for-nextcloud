@@ -14,7 +14,7 @@ class Einstellungen(unittest.TestCase):
         self.assertIn("nicht gefunden", r.data.decode())
         self.assertEqual(k.post("/einstellungen", base_url="http://127.0.0.1", data={"aufbereiten": "on"}).status_code, 302)
         c = db.verbinden()
-        self.assertEqual([bool(db.hole(c, n, False)) for n, *_ in server.SCHALTER], [True] + [False] * 5)
+        self.assertEqual([bool(db.hole(c, n, False)) for n, *_ in server.SCHALTER], [True] + [False] * 6)
         c.close()
         self.assertEqual(k.post("/einstellungen", base_url="http://127.0.0.1", headers={"Origin": "http://boese.example"}).status_code, 403)
 

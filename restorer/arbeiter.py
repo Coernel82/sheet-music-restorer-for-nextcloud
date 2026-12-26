@@ -25,6 +25,7 @@ import kennung
 import ki
 import komplett
 import tausch
+import titelki
 import umbenennen
 import zuschnitt
 import konfig as K
@@ -520,6 +521,12 @@ class Arbeiter:
         if self.frei("namen") and (t := umbenennen.schritt(self.c, self.pruefe)):
             log.info("Dateinamen: %s", t)
             return 0
+        self.jetzt = "titelki", 0
+        if self.frei("titelki") and ki.bereit(self.c) and db.hole(self.c, "titel_ki", False):
+            self.melde("ki", T("checking titles"))
+            if t := titelki.schritt(self.c):
+                log.info("Titel: %s", t)
+                return 0
         self.jetzt = None
         if z := tausch.naechstes(self.c):
             self.jetzt = "tausch", z["id"]

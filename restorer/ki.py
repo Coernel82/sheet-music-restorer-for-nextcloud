@@ -27,8 +27,30 @@ def stand(c):
     return dict(schluessel=bool(schluessel()), kosten=round(db.hole(c, "ki_kosten", 0.0), 4), limit=K.KI_LIMIT_USD)
 
 
+def bereit(c):
+    return bool(schluessel()) and db.hole(c, "ki_kosten", 0.0) < K.KI_LIMIT_USD and time.time() >= db.hole(c, "ki_sperre", 0)
+
+
+def verbucht(c, modell, u):
+    ein, aus = K.KI_PREISE[modell]
+    db.setze(c, "ki_kosten", db.hole(c, "ki_kosten", 0.0) + (u.input_tokens * ein + u.output_tokens * aus) / 1e6)
+
+
+def gestoert(c, e):
+    """nach einem Fehler nicht weiter probieren: abgelehnt bis morgen, nicht erreichbar eine halbe Stunde"""
+    import anthropic
+    if isinstance(e, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
+        dauer, text = 86400, T("The AI key was rejected, next attempt tomorrow at the earliest: {error}", error=type(e).__name__)
+    elif isinstance(e, anthropic.BadRequestError):                      # z.B. Guthaben leer; nicht jeden Fall einzeln verbrennen
+        dauer, text = 86400, T("AI request rejected, pausing until tomorrow: {error}", error=str(e)[:200])
+    else:
+        dauer, text = 1800, T("AI not reachable, pausing for 30 minutes: {error}", error=type(e).__name__)
+    db.setze(c, "ki_sperre", time.time() + dauer)
+    db.ereignis(c, "fehler", text)
+
+
 def naechster(c):
-    if not schluessel() or db.hole(c, "ki_kosten", 0.0) >= K.KI_LIMIT_USD or time.time() < db.hole(c, "ki_sperre", 0):
+    if not bereit(c):
         return None
     r = c.execute("SELECT id FROM paar WHERE ki_status='wartet' AND entscheidung IS NULL ORDER BY id LIMIT 1").fetchone()
     return r and r[0]
@@ -72,20 +94,10 @@ def klaeren(c, paar, client=None):
     client = client or anthropic.Anthropic(api_key=schluessel())
     try:
         r = client.messages.parse(model=K.KI_MODELL, max_tokens=8000, messages=[dict(role="user", content=inhalt)], output_format=_antwortform())
-    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as e:
-        db.setze(c, "ki_sperre", time.time() + 86400)                   # Schluessel abgelehnt: nicht weiter probieren
-        db.ereignis(c, "fehler", T("The AI key was rejected, next attempt tomorrow at the earliest: {error}", error=type(e).__name__))
-        return None
-    except anthropic.BadRequestError as e:
-        db.setze(c, "ki_sperre", time.time() + 86400)                   # z.B. Guthaben leer; nicht jeden Fall einzeln verbrennen
-        db.ereignis(c, "fehler", T("AI request rejected, pausing until tomorrow: {error}", error=str(e)[:200]))
-        return None
     except anthropic.APIError as e:
-        db.setze(c, "ki_sperre", time.time() + 1800)
-        db.ereignis(c, "fehler", T("AI not reachable, pausing for 30 minutes: {error}", error=type(e).__name__))
+        gestoert(c, e)
         return None
-    u = r.usage
-    db.setze(c, "ki_kosten", db.hole(c, "ki_kosten", 0.0) + (u.input_tokens * K.KI_PREIS[0] + u.output_tokens * K.KI_PREIS[1]) / 1e6)
+    verbucht(c, K.KI_MODELL, r.usage)
     a = r.parsed_output if r.stop_reason == "end_turn" else None
     if a is None:
         c.execute("UPDATE paar SET ki_status='fehler',ki_antwort=? WHERE id=?", (T("No answer received ({reason})", reason=r.stop_reason), paar))

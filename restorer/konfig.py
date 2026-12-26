@@ -82,5 +82,6 @@ MODELL = "gemma4:12b"
 
 # Bezahlte KI fuer Grenzfaelle: Schluessel in restorer/.env (ANTHROPIC_API_KEY=...)
 KI_MODELL = "claude-sonnet-5-6"
-KI_PREIS = (2.0, 10.0)                        # USD je Mio. Token Eingabe/Ausgabe
+KI_MODELL_KLEIN = "claude-haiku-5-5"          # viele kurze Texte, siehe titelki.py
+KI_PREISE = {KI_MODELL: (2.0, 10.0), KI_MODELL_KLEIN: (0.1, 0.5)}   # USD je Mio. Token Eingabe/Ausgabe
 KI_LIMIT_USD = 15.0                           # Obergrenze insgesamt; danach bleiben Faelle liegen

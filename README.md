@@ -16,7 +16,7 @@ A free Windows program restores your scanned sheet music and reads the notes. Th
 - **Play** pieces in the browser with recorded piano sounds and a cursor running through the real pages
 - **And more:** suggest chord symbols, export MusicXML and MIDI, build tables of contents for songbooks, hide white margins, rename files consistently
 
-English and German. Your sheet music stays on your computer and your own Nextcloud. Nothing goes anywhere else unless you add an Anthropic API key, which is optional and only used for undecided duplicates, or connect an AI program yourself (see below).
+English and German. Your sheet music stays on your computer and your own Nextcloud. Nothing goes anywhere else unless you add an Anthropic API key, which is optional and only used for undecided duplicates and, if you switch it on, for checking titles (names, folders and lyrics excerpts are sent, in unclear cases an image of the first page), or connect an AI program yourself (see below).
 
 ## What is in this repository?
 
