@@ -475,6 +475,7 @@ body.vollbild #toasts { bottom: 92px; }
 .namen form { display: flex; flex-wrap: wrap; gap: var(--s2, 8px); margin-top: 8px; }
 .namen form .form-control { flex: 1 1 20rem; min-width: 0; }
 .namen li { scroll-margin-top: 80px; }
+.namen li[aria-busy] { opacity: .6; }
 .namen .feld { flex: 1 1 100%; min-width: 0; }
 .namen .feld label { display: block; font-size: var(--fs-sm); color: var(--muted); margin-bottom: 2px; }
 .namen .feld .form-control { width: 100%; }

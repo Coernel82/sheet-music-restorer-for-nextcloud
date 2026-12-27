@@ -803,22 +803,30 @@ def einstellungen():
                            sprache_wahl=K.env_wert("NOTEN_SPRACHE").lower(), ordner=K.NOTEN, da=K.NOTEN.is_dir(), archiv=K.ARCHIV, nextcloud=K.NEXTCLOUD, datei=K.ENV)
 
 
+def namen_zahlen(c):
+    """Eintraege je Reiter. Von Hand Entschiedenes ist erledigt und zaehlt unter "Umbenannt" nicht mehr mit."""
+    zahlen = dict(c.execute("SELECT u.stand,count(*) FROM umbenannt u JOIN datei d ON d.stueck=u.stueck"
+                            " WHERE NOT(u.stand='umbenannt' AND coalesce(u.sicherheit,'')='Hand') GROUP BY 1").fetchall())
+    zahlen["ki"] = c.execute("SELECT count(DISTINCT t.stueck) FROM titelki t JOIN datei d ON d.stueck=t.stueck WHERE t.stand IN('vorschlag','unsicher')").fetchone()[0]
+    return {k: zahlen.get(k, 0) for k in NAMEN_TABS}
+
+
 @app.route("/dateinamen")
 def dateinamen():
     c = get_db()
     tab = request.args.get("tab", "umbenannt")
     tab = tab if tab in NAMEN_TABS else "umbenannt"
     q = request.args.get("q", "").strip()[:200]
-    zahlen = dict(c.execute("SELECT u.stand,count(*) FROM umbenannt u JOIN datei d ON d.stueck=u.stueck GROUP BY 1").fetchall())
+    zahlen = namen_zahlen(c)
     muster = "%" + q.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
-    zahlen["ki"] = c.execute("SELECT count(DISTINCT t.stueck) FROM titelki t JOIN datei d ON d.stueck=t.stueck WHERE t.stand IN('vorschlag','unsicher')").fetchone()[0]
     if tab == "ki":
         zeilen = c.execute("SELECT t.stueck,t.neu,t.grund,min(d.pfad) AS pfad,s.titel,s.art FROM titelki t JOIN datei d ON d.stueck=t.stueck JOIN stueck s ON s.id=t.stueck"
                            " WHERE t.stand IN('vorschlag','unsicher') AND (t.neu LIKE ? ESCAPE '!' OR d.pfad LIKE ? ESCAPE '!') GROUP BY t.stueck ORDER BY pfad COLLATE NOCASE LIMIT 201",
                            (muster, muster)).fetchall()
     else:
         zeilen = c.execute("SELECT u.*,d.pfad FROM umbenannt u JOIN datei d ON d.stueck=u.stueck WHERE u.stand=? AND (u.alt LIKE ? ESCAPE '!' OR d.pfad LIKE ? ESCAPE '!')"
-                       " ORDER BY d.pfad COLLATE NOCASE LIMIT 201", (tab, muster, muster)).fetchall()
+                       " AND (?<>'' OR u.stand<>'umbenannt' OR coalesce(u.sicherheit,'')<>'Hand')"      # Erledigtes nur noch ueber die Suche
+                       " ORDER BY d.pfad COLLATE NOCASE LIMIT 201", (tab, muster, muster, q)).fetchall()
     return render_template("dateinamen.html", tabs=NAMEN_TABS, tab=tab, q=q, zahlen=zahlen, zeilen=zeilen[:200], mehr=len(zeilen) > 200)
 
 
@@ -827,24 +835,30 @@ def dateiname_aendern(stueck_id):
     f = request.form
     weiter = ganzzahl(f.get("weiter"), None)                            # in der Liste beim naechsten Stueck weitermachen
     zurueck = url_for("dateinamen", tab=f.get("tab"), q=f.get("q") or None, _anchor=f"s{weiter}" if weiter else None)
+
+    def fertig(text="", ok=True):                                       # das Skript der Seite will JSON, ohne Skript geht es zurueck zur Liste
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify(ok=ok, text=text, zahlen=namen_zahlen(get_db()))
+        if text:
+            flash(text, "success" if ok else "danger")
+        return redirect(zurueck)
+
     if "behalten" in f:                                                 # KI-Vorschlag abgelehnt
         get_db().execute("UPDATE titelki SET stand='erledigt' WHERE stueck=?", (stueck_id,))
         get_db().commit()
-        return redirect(zurueck)
+        return fertig()
     name = (f.get("zurueck") or f.get("name", "")).strip()[:250]
     if "ki" in f:
         r = get_db().execute("SELECT neu FROM titelki WHERE stueck=?", (stueck_id,)).fetchone()
         name = r["neu"] if r else ""
     try:
         if request.form.get("tab") == "ki" and titelki.bild_benennen(get_db(), stueck_id, name):
-            flash(T("The file is now called: {name}", name=name), "success")
-            return redirect(zurueck)
+            return fertig(T("The file is now called: {name}", name=name))
         ziel = umbenennen.von_hand(get_db(), stueck_id, name)
-        flash(T("The file is now called: {name}", name=os.path.basename(ziel)), "success")
+        return fertig(T("The file is now called: {name}", name=os.path.basename(ziel)))
     except ValueError as e:
-        flash(str(e), "danger")
         zurueck = url_for("dateinamen", tab=f.get("tab"), q=f.get("q") or None, _anchor=f"s{stueck_id}")
-    return redirect(zurueck)
+        return fertig(str(e), False)
 
 
 # ---------------------------------------------------------------------------

@@ -7,7 +7,7 @@
 <p class="text-muted small">{{ T("Rule: Title – musical, film or performer – composer [version]. The composer is only added for musicals, films and classical music. When in doubt, the old name stays.") }}</p>
 <nav class="reiter" aria-label="{{ T("Lists") }}">
   {% for k, t in tabs.items() %}
-  <a href="{{ url_for('dateinamen', tab=k, q=q or none) }}" {% if k == tab %}aria-current="page"{% endif %}>{{ t }} <span class="zahl">{{ zahlen.get(k, 0) }}</span></a>
+  <a href="{{ url_for('dateinamen', tab=k, q=q or none) }}" data-tab="{{ k }}" {% if k == tab %}aria-current="page"{% endif %}>{{ t }} <span class="zahl">{{ zahlen.get(k, 0) }}</span></a>
   {% endfor %}
 </nav>
 <form class="namensuche" role="search"><input type="hidden" name="tab" value="{{ tab }}"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="{{ T("Name or folder") }}" aria-label="{{ T("Name or folder") }}"><button class="btn">{{ T("Find") }}</button></form>
@@ -44,3 +44,4 @@
 </ul>
 {% if mehr %}<p class="text-muted">{{ T("There are more than 200 entries. Please search.") }}</p>{% endif %}
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='dateinamen.js') }}"></script>{% endblock %}

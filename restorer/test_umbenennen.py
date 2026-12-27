@@ -118,6 +118,21 @@ class Umbenennen(unittest.TestCase):
                 U.aendern(self.c, i, "Neu.pdf")
         self.assertEqual(self.c.execute("SELECT schluessel FROM stueck").fetchone()[0], r"Pop\A.pdf")
 
+    def test_erledigtes_verschwindet_aus_der_liste(self):
+        a, b = (self.lege(p, "Any Dream Will Do") for p in (r"Musical\Joseph\Joseph-Any_Dream_Will_Do-Sheetzbox.pdf", r"Musical\Evita\Evita-Any_Dream_Will_Do-Sheetzbox.pdf"))
+        self.lauf()
+        web = server.app.test_client()
+        js = {**KOPF, "Accept": "application/json"}
+        ids = lambda q="": [i for i in (a, b) if f'id="s{i}"' in web.get("/dateinamen?q=" + q, headers=KOPF).get_data(as_text=True)]
+        self.assertEqual(ids(), [a, b])
+        r = web.post(f"/dateinamen/{a}", data={"tab": "umbenannt", "name": "Mein Name.pdf"}, headers=js).get_json()
+        self.assertTrue(r["ok"] and "Mein Name.pdf" in r["text"])
+        self.assertEqual((r["zahlen"]["umbenannt"], ids(), ids("Mein")), (1, [b], [a]))      # ueber die Suche weiter zu finden
+        r = web.post(f"/dateinamen/{b}", data={"tab": "umbenannt", "name": "~"}, headers=js).get_json()
+        self.assertEqual((r["ok"], r["zahlen"]["umbenannt"], ids()), (False, 1, [b]))        # Fehler: der Eintrag bleibt
+        self.assertEqual(web.post(f"/dateinamen/{b}", data={"tab": "umbenannt", "name": "Zwei.pdf"}, headers=KOPF).status_code, 302)   # ohne Skript
+        self.assertEqual(ids(), [])
+
 
 if __name__ == "__main__":
     unittest.main()
