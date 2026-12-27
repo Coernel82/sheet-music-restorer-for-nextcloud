@@ -824,20 +824,27 @@ def dateinamen():
 
 @app.route("/dateinamen/<int:stueck_id>", methods=["POST"])
 def dateiname_aendern(stueck_id):
-    if "behalten" in request.form:                                      # KI-Vorschlag abgelehnt
+    f = request.form
+    weiter = ganzzahl(f.get("weiter"), None)                            # in der Liste beim naechsten Stueck weitermachen
+    zurueck = url_for("dateinamen", tab=f.get("tab"), q=f.get("q") or None, _anchor=f"s{weiter}" if weiter else None)
+    if "behalten" in f:                                                 # KI-Vorschlag abgelehnt
         get_db().execute("UPDATE titelki SET stand='erledigt' WHERE stueck=?", (stueck_id,))
         get_db().commit()
-        return redirect(url_for("dateinamen", tab="ki", q=request.form.get("q") or None))
-    name = request.form.get("name", "").strip()[:250]
+        return redirect(zurueck)
+    name = (f.get("zurueck") or f.get("name", "")).strip()[:250]
+    if "ki" in f:
+        r = get_db().execute("SELECT neu FROM titelki WHERE stueck=?", (stueck_id,)).fetchone()
+        name = r["neu"] if r else ""
     try:
         if request.form.get("tab") == "ki" and titelki.bild_benennen(get_db(), stueck_id, name):
             flash(T("The file is now called: {name}", name=name), "success")
-            return redirect(url_for("dateinamen", tab="ki", q=request.form.get("q") or None))
+            return redirect(zurueck)
         ziel = umbenennen.von_hand(get_db(), stueck_id, name)
         flash(T("The file is now called: {name}", name=os.path.basename(ziel)), "success")
     except ValueError as e:
         flash(str(e), "danger")
-    return redirect(url_for("dateinamen", tab=request.form.get("tab"), q=request.form.get("q") or None))
+        zurueck = url_for("dateinamen", tab=f.get("tab"), q=f.get("q") or None, _anchor=f"s{stueck_id}")
+    return redirect(zurueck)
 
 
 # ---------------------------------------------------------------------------

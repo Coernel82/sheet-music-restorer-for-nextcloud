@@ -96,11 +96,21 @@ class Titel(unittest.TestCase):
         web.post(f"/dateinamen/{i}", data={"name": "Hard to Say 2", "tab": "ki"}, headers=KOPF)
         self.assertEqual(titel(), "Hard to Say 2")
         U.bildtitel(self.c)
+        self.c.execute("UPDATE titelki SET stand='vorschlag',neu='Bill' WHERE stueck=?", (j,))
+        self.c.commit()
+        seite = web.get("/dateinamen?tab=ki", headers=KOPF).get_data(as_text=True)
+        self.assertTrue('value="Bill (low).pdf"' in seite and 'value="Bill"' in seite)                # eigener Name und KI-Vorschlag stehen getrennt
         self.assertEqual((titel(), sorted(x.name for x in o.iterdir())), ("Hard to Say 2", ["x_1.jpg", "x_2.jpg"]))
         web.post(f"/dateinamen/{j}", data={"behalten": "1", "tab": "ki"}, headers=KOPF)
         self.assertNotIn("Bill (low)", web.get("/dateinamen?tab=ki", headers=KOPF).get_data(as_text=True))
         self.assertIn("Pop/Bill (low).pdf", self.dateien())
         self.assertIsNone(t.schritt(self.c, Attrappe({})))
+        self.c.execute("UPDATE titelki SET stand='vorschlag' WHERE stueck=?", (j,))
+        self.c.commit()
+        web.post(f"/dateinamen/{j}", data={"ki": "1", "name": "Bill (low).pdf", "tab": "ki"}, headers=KOPF)
+        self.assertIn("Pop/Bill.pdf", self.dateien())
+        web.post(f"/dateinamen/{j}", data={"zurueck": "Bill (low).pdf", "name": "Bill.pdf", "tab": "umbenannt"}, headers=KOPF)
+        self.assertIn("Pop/Bill (low).pdf", self.dateien())
 
     def test_schreibweise_und_komponist(self):
         self.assertEqual(t.umgeschrieben("Louenesee - Span", "Louesee – Span"), ["Louenesee"])

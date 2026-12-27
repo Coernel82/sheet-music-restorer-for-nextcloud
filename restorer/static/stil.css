@@ -474,6 +474,12 @@ body.vollbild #toasts { bottom: 92px; }
 .namen li { padding: var(--s3); overflow-wrap: anywhere; }
 .namen form { display: flex; flex-wrap: wrap; gap: var(--s2, 8px); margin-top: 8px; }
 .namen form .form-control { flex: 1 1 20rem; min-width: 0; }
+.namen li { scroll-margin-top: 80px; }
+.namen .feld { flex: 1 1 100%; min-width: 0; }
+.namen .feld label { display: block; font-size: var(--fs-sm); color: var(--muted); margin-bottom: 2px; }
+.namen .feld .form-control { width: 100%; }
+.namen .feld .form-control[readonly] { background: transparent; }
+.namen .knopfreihe { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--s2, 8px); }
 .hilfe { max-width: 46rem; margin: 0 auto; line-height: 1.55; }
 .hilfe h3 { margin: 28px 0 8px; font-size: 1.25rem; }
 .hilfe h4 { margin: 14px 0 4px; font-size: 1rem; }
