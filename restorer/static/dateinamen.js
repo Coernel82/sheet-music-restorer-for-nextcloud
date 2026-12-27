@@ -4,6 +4,16 @@
   const liste = document.querySelector('ul.namen'), ruhig = matchMedia('(prefers-reduced-motion: reduce)');
   if (!liste) return;
 
+  // Der eigene Name lässt sich erst übernehmen, wenn er vom jetzigen abweicht (auch per Eingabetaste)
+  const pruefen = feld => {
+    const n = feld.value.trim();
+    feld.form.querySelectorAll('[data-eigen]').forEach(k => { k.disabled = !n || n === feld.dataset.jetzt; });
+  };
+  const alle = () => liste.querySelectorAll('[data-jetzt]').forEach(pruefen);
+  liste.addEventListener('input', e => { if (e.target.dataset.jetzt !== undefined) pruefen(e.target); });
+  addEventListener('pageshow', alle);          // nach "Zurück" steht der eigene Text noch im Feld
+  alle();
+
   const melden = (text, art) => {
     const t = document.createElement('div'), s = document.createElement('span'), x = document.createElement('button');
     t.className = 'toast toast-' + art;

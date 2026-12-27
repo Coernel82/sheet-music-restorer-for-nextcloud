@@ -12,31 +12,33 @@
 </nav>
 <form class="namensuche" role="search"><input type="hidden" name="tab" value="{{ tab }}"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="{{ T("Name or folder") }}" aria-label="{{ T("Name or folder") }}"><button class="btn">{{ T("Find") }}</button></form>
 {% if not zeilen %}<p class="leer">{{ T("Nothing here.") }}</p>{% endif %}
+{% if zeilen %}<p>{{ erklaert }}</p>{% endif %}
 <ul class="namen">
 {% for z in zeilen %}
   {% set jetzt = z['titel'] if tab == 'ki' and z['art'] == 'bild' else z['pfad'].split('\\')[-1] %}
   <li class="card" id="s{{ z['stueck'] }}">
     <p class="text-muted small mb-0">{{ z['pfad'].split('\\')[:-1]|join(' › ') }}</p>
-    <p class="mb-0"><a href="{{ url_for('datei', stueck_id=z['stueck']) }}" target="_blank" rel="noopener">{{ jetzt }}</a></p>
-    {% if tab == 'umbenannt' %}<p class="text-muted small mb-0">{{ T("Before: {name}", name=z['alt'].split('\\')[-1]) }}</p>
+    <p class="mb-0">{{ T("Current name:") }} <a href="{{ url_for('datei', stueck_id=z['stueck']) }}" target="_blank" rel="noopener">{{ jetzt }}</a></p>
+    {% if tab == 'umbenannt' %}<p class="text-muted small mb-0">{{ T("Old name: {name}", name=z['alt'].split('\\')[-1]) }}</p>
     {% elif tab in ('bleibt', 'ki') %}<p class="text-muted small mb-0">{{ z['grund'] }}</p>{% endif %}
     <form method="post" action="{{ url_for('dateiname_aendern', stueck_id=z['stueck']) }}">
-      <button hidden></button>{# Eingabetaste: der eigene Name gilt #}
+      <button hidden data-eigen></button>{# Eingabetaste: der eigene Name gilt #}
       <input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="q" value="{{ q }}">
       {% if tab == 'ki' %}<input type="hidden" name="weiter" value="{{ loop.nextitem['stueck'] if loop.nextitem else '' }}">
       <div class="feld"><label for="e{{ z['stueck'] }}">{{ T("Your suggestion") }}</label>
-        <input class="form-control" id="e{{ z['stueck'] }}" name="name" value="{{ jetzt }}" maxlength="250" required></div>
+        <input class="form-control" id="e{{ z['stueck'] }}" name="name" value="{{ jetzt }}" data-jetzt="{{ jetzt }}" maxlength="250" required></div>
       <div class="feld"><label for="k{{ z['stueck'] }}">{{ T("AI suggestion") }}</label>
         <input class="form-control" id="k{{ z['stueck'] }}" value="{{ z['neu'] }}" placeholder="{{ T("No suggestion") }}" readonly></div>
       <div class="knopfreihe">
         <button class="btn" name="behalten" value="1" formnovalidate>{{ T("Keep the current name") }}</button>
         <button class="btn" name="ki" value="1" formnovalidate {% if not z['neu'] %}disabled{% endif %}>{{ T("Use AI suggestion") }}</button>
-        <button class="btn">{{ T("Use your suggestion") }}</button>
+        <button class="btn" data-eigen>{{ T("Use your suggestion") }}</button>
       </div>
-      {% else %}<input class="form-control" name="name" value="{{ jetzt if tab == 'umbenannt' or not z['neu'] else z['neu'] }}" maxlength="250" required aria-label="{{ T("New name for {name}", name=jetzt) }}">
+      {% else %}<div class="feld"><label for="e{{ z['stueck'] }}">{{ T("Planned name") if tab == 'geplant' else T("Enter a different name") }}</label>
+        <input class="form-control" id="e{{ z['stueck'] }}" name="name" value="{{ jetzt if tab == 'umbenannt' or not z['neu'] else z['neu'] }}" data-jetzt="{{ jetzt }}" maxlength="250" required></div>
       <div class="knopfreihe">
         {% if tab == 'umbenannt' %}<button class="btn" name="zurueck" value="{{ z['alt'].split('\\')[-1] }}" formnovalidate>{{ T("Restore old name") }}</button>{% endif %}
-        <button class="btn">{{ T("Rename") }}</button>
+        <button class="btn" data-eigen>{{ T("Rename") }}</button>
       </div>{% endif %}
     </form>
   </li>

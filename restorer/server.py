@@ -756,7 +756,12 @@ def aufbereitung_entscheiden(stueck_id):
 # Dateinamen
 # ---------------------------------------------------------------------------
 
-NAMEN_TABS = {"umbenannt": T("Renamed"), "geplant": T("Still to come"), "bleibt": T("Left unchanged"), "ki": T("AI suggestions")}
+NAMEN_TABS = {"umbenannt": T("Renamed automatically"), "geplant": T("Still to come"), "bleibt": T("Left unchanged"), "ki": T("AI suggestions")}
+NAMEN_ERKLAERT = {
+    "umbenannt": T("These files have already been renamed automatically. If the new name is right, there is nothing to do. Otherwise restore the old name or enter a different one."),
+    "geplant": T("These files still have their old name and will be renamed automatically. The field shows the planned name."),
+    "bleibt": T("These files still have their old name, because the program was not sure or because you wanted it that way. You can enter a new name."),
+    "ki": T("These files still have their current name. Decide whether it stays, whether the AI suggestion applies or enter your own name.")}
 
 
 @app.route("/hilfe")
@@ -827,7 +832,7 @@ def dateinamen():
         zeilen = c.execute("SELECT u.*,d.pfad FROM umbenannt u JOIN datei d ON d.stueck=u.stueck WHERE u.stand=? AND (u.alt LIKE ? ESCAPE '!' OR d.pfad LIKE ? ESCAPE '!')"
                        " AND (?<>'' OR u.stand<>'umbenannt' OR coalesce(u.sicherheit,'')<>'Hand')"      # Erledigtes nur noch ueber die Suche
                        " ORDER BY d.pfad COLLATE NOCASE LIMIT 201", (tab, muster, muster, q)).fetchall()
-    return render_template("dateinamen.html", tabs=NAMEN_TABS, tab=tab, q=q, zahlen=zahlen, zeilen=zeilen[:200], mehr=len(zeilen) > 200)
+    return render_template("dateinamen.html", tabs=NAMEN_TABS, erklaert=NAMEN_ERKLAERT[tab], tab=tab, q=q, zahlen=zahlen, zeilen=zeilen[:200], mehr=len(zeilen) > 200)
 
 
 @app.route("/dateinamen/<int:stueck_id>", methods=["POST"])
