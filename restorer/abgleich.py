@@ -13,8 +13,9 @@ _stand = [0.0, {}]
 
 
 def _lesen():
-    wurzel = K.NOTEN.parent
-    buch = max(wurzel.glob(".sync_*.db"), key=lambda p: p.stat().st_mtime)
+    # der Notenordner kann selbst der abgeglichene Ordner sein oder irgendwo darin liegen
+    wurzel, buch = next((w, max(b, key=lambda p: p.stat().st_mtime)) for w in (K.NOTEN, *K.NOTEN.parents) if (b := list(w.glob(".sync_*.db"))))
+    vor = "".join(t + "/" for t in K.NOTEN.relative_to(wurzel).parts)
     ziel = K.TEMP / "abgleich"
     ziel.mkdir(parents=True, exist_ok=True)
     kopie = ziel / "merkbuch.db"
@@ -28,8 +29,8 @@ def _lesen():
                 else:
                     open(f"{kopie}{e}", "wb").close()
             c = sqlite3.connect(kopie)
-            return {p[len(K.NOTEN.name) + 1:].replace("/", "\\"): (m, g) for p, m, g in
-                    c.execute("SELECT path,modtime,filesize FROM metadata WHERE path LIKE ? || '/%'", (K.NOTEN.name,))}
+            return {p[len(vor):].replace("/", "\\"): (m, g) for p, m, g in
+                    c.execute("SELECT path,modtime,filesize FROM metadata WHERE substr(path,1,?)=?", (len(vor), vor))}
         except sqlite3.DatabaseError:                                   # mitten im Schreiben kopiert
             time.sleep(1)
         finally:
@@ -45,7 +46,7 @@ def angekommen(pfad, frisch=60):
     if time.time() - _stand[0] > frisch:
         try:
             _stand[1] = _lesen()
-        except (OSError, ValueError):
+        except (OSError, ValueError, StopIteration):
             _stand[1] = {}
         _stand[0] = time.time()
     m = _stand[1].get(pfad)

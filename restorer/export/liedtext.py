@@ -72,7 +72,11 @@ def zweitlesung(s, zeile, q):
     """dieselbe Zeile als Ganzes mit dem zweiten Programm lesen"""
     y = np.median([w[2] for w in zeile])
     a = s[max(0, int(y - q)):int(y + q), max(0, int(zeile[0][0] - q)):int(max(w[1] for w in zeile) + q)]
-    r = zweitleser()(cv2.cvtColor(a, cv2.COLOR_GRAY2BGR), use_det=False, use_cls=False, use_rec=True)
+    from rapidocr.utils.process_img import ResizeImgError
+    try:
+        r = zweitleser()(cv2.cvtColor(a, cv2.COLOR_GRAY2BGR), use_det=False, use_cls=False, use_rec=True)
+    except ResizeImgError:                                      # Zeile sehr lang und flach: ohne zweite Lesung weiter
+        return ""
     return " ".join(r.txts or ())
 
 
