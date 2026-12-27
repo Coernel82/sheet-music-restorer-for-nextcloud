@@ -32,6 +32,7 @@
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.01"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-aufbereitet" viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></symbol>
+  <symbol id="i-stift" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 </svg>
 
@@ -44,6 +45,7 @@
         ('pruefen', T("Duplicates"), 'duplikate', ['pruefen', 'paar_ansicht']),
         ('aufbereitungen', T("Restoration"), 'diff', ['aufbereitungen', 'aufbereitung_ansicht']),
         ('abspielen', T("Listen"), 'hoeren', ['abspielen', 'player']),
+        ('dateinamen', T("File names"), 'stift', ['dateinamen']),
         ('suche_seite', T("Search"), 'suche', ['suche_seite', 'search', 'song_detail'])] %}
     <a href="{{ url_for(ziel) }}" aria-label="{{ text }}" title="{{ text }}" {% if request.endpoint in aktiv %}aria-current="page"{% endif %}>
       <svg class="ico" aria-hidden="true"><use href="#i-{{ symbol }}"/></svg><span>{{ text }}</span></a>
@@ -60,7 +62,6 @@
       {% for ziel, text, symbol, aktiv in [
           ('einstellungen', T("Settings"), 'filter', ['einstellungen']),
           ('hilfe', T("Help"), 'info', ['hilfe']),
-          ('dateinamen', T("File names"), 'pdf', ['dateinamen']),
           ('tonarten', T("Other keys"), 'duplikate', ['tonarten']),
           ('overview', T("PDF overview"), 'pdf', ['overview', 'pdf_detail']),
           ('review_queue', T("Review list"), 'review', ['review_queue']),

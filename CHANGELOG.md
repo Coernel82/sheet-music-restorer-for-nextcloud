@@ -2,7 +2,7 @@
 
 ## 1.9.1
 
-- New, off by default: an AI (Claude, needs your own API key) checks titles and file names. Corrections are applied only if every word is found in the piece and nothing from the old name is lost; everything else becomes a suggestion under *Menu → File names*.
+- New, off by default: an AI (Claude, needs your own API key) checks titles and file names. Corrections are applied only if every word is found in the piece and nothing from the old name is lost; everything else becomes a suggestion under *File names*.
 - The player now looks like one: large play/pause button, seek bar with elapsed and total time.
 - The list of playable pieces can be searched.
 - Pieces made of single page images get a proper title from the naming pattern instead of the name of the first image.

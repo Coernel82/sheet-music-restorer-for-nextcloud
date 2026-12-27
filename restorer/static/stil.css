@@ -351,7 +351,7 @@ body.vollbild #toasts { bottom: 92px; }
 .anfang { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* ---- schmaler */
-@media (max-width: 1150px) {
+@media (max-width: 1240px) {
   .hauptnav a span, .fortschritt .balken { display: none; }
   .ueberspringen { padding: 0 12px; } .ueberspringen span { display: none; }
   #seitenzahl { min-width: 3rem; } #seitenzahl .lang { display: none; } #seitenzahl .kurz { display: inline; }
@@ -490,3 +490,5 @@ body.vollbild #toasts { bottom: 92px; }
 .spielzeichen .ico { fill: currentColor; }
 #filter-liste { margin-top: var(--s4); }
 #filter-liste > [hidden] { display: none; }
+/* Handy: das markierte Symbol sagt schon, wo man ist; ein abgeschnittener Seitenname hilft nicht */
+@media (max-width: 480px) { .krume:has(~ .hauptnav [aria-current]) { visibility: hidden; } }
