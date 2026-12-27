@@ -1176,7 +1176,7 @@ def glaetten(b,q,linien,schutz,dick=None,roh=None,vorlage=None):
         for x0,x1,y,_ in L:
             f_=(slice(max(0,int(y-.3*q)),int(y+.3*q)+1),slice(max(0,int(x0-.12*q)),int(x1+.12*q)+1));b[f_]=0;roh[f_]=0;schutz=schutz.copy();schutz[f_]=False
             if dick is not None:dick=dick.copy();dick[f_]=False
-    import kreuz;kr=kreuz.alle(vorlage,q,linien,koepfe(b,q)[0]) if vorlage is not None else [];VORZ.clear();vorzeichnung(kr,linien,q);kr_=[z for z in kr if z['sicher']]
+    import kreuz;kr=kreuz.alle(vorlage,q,linien,koepfe(b,q)[0],DICKE[0]/q) if vorlage is not None else [];VORZ.clear();vorzeichnung(kr,linien,q);kr_=[z for z in kr if z['sicher']]
     for z in kr:                                                     # Kreuze ebenso: als Ganzes erkannt, unklare bleiben Druck und werden gemeldet
         h,w=z['p']['vh']*q/2+.1*q,z['p']['bw']*q/2+.1*q
         if z['sicher'] or z['guete']>.6:VORZ.append([z['x']-w,z['y']-h,2*w,2*h,'kreuz' if z['sicher'] else 'zeichen',z['guete']])

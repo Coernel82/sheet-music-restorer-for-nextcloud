@@ -115,12 +115,12 @@ def _sicher(z,n,linien):
     if abs(z['k'])>2:                                                # ganz ausserhalb des Systems: Text und Akkordziffern
         if z['guete']<.88 or z['seit']>.03:return False
     return bool(z['guete']>=s0 and _passt(z,z['guete']))
-def finde(O,q,linien,dicke,alle=False):
+def finde(O,q,linien,dicke,alle=False,nur=None):
     """-> [dict(art,schrift,g,guete,x,y,h,sicher,l,k,deck,an,nah,kopf)]; x,y Bildpunkt des Bezugspunkts, k Versatz von der Mittellinie in Linienabstaenden.
     alle=True: auch verworfene Fundstellen (zum Messen)"""
-    d=round(float(dicke)*50)/50;O=np.minimum(O,1).astype(np.float32);weich=cv2.GaussianBlur(O,(0,0),max(.4,.3*q/S));F=[_feld(weich,l,d) for l in linien];C=[]
+    arten=nur or ZEICHEN;d=round(float(dicke)*50)/50;O=np.minimum(O,1).astype(np.float32);weich=cv2.GaussianBlur(O,(0,0),max(.4,.3*q/S));F=[_feld(weich,l,d) for l in linien];C=[]
     for i,(f,L,h) in enumerate(F):
-        for art in ZEICHEN:
+        for art in arten:
             for s in SCHRIFT:
                 for gb in((1.,1.05),):
                     m,ox,oy=_muster(s,art,gb,d)
@@ -139,7 +139,7 @@ def finde(O,q,linien,dicke,alle=False):
         z=bau(c,(c['s'],c['gb']),(c['w'],c['x'],c['y']));p=pruefe(O,z,linien,d);return p['deck']>=.55 and p['an']<=.8
     N=[c for c in N if grob(c)]
     wahl={};zahl={}
-    for art in ZEICHEN:                                              # Schrift und Groesse je Seite und Art: Median ueber die klarsten Fundstellen
+    for art in arten:                                                # Schrift und Groesse je Seite und Art: Median ueber die klarsten Fundstellen
         I=[]
         for c in sorted((c for c in N if c['art']==art),key=lambda c:-c['w']):
             if len(I)>=12 or c['w']<.62:break

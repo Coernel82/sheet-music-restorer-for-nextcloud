@@ -89,7 +89,11 @@ def _balken_da(O,z,q,zeilen):
 def _zwei_striche(z):
     """beide senkrechten Striche sind gedruckt und ragen aus den Balken heraus; Viertelpause, Taktstrich auf Linien und Hals neben Ziffern haben nur einen"""
     a,o=z['a'],z['ohren'];return min(a[1],a[2])>.3*max(a[1],a[2]) and min(max(o[:2]),max(o[2:]))>.1*max(o)
-def finde(O,q,linien):
+def _ohne_pausen(O,q,linien,dicke,Z):
+    """schmal gestochene Viertelpausen gleichen einem Kreuz mit engen Strichen: wo eine Pause sicher und klar besser passt, steht kein Kreuz"""
+    import pausen;R=pausen.finde(O,q,linien,dicke,nur=('viertel',))
+    return [z for z in Z if not any(abs(r['x']+.5*q-z['x'])<.9*q and abs(r['y']-z['y'])<1.2*q and r['guete']>z['guete']+.1 for r in R)]
+def finde(O,q,linien,dicke=.1):
     zeilen=np.zeros(O.shape,bool);nah=np.zeros(O.shape[0],bool);S=[]
     for x0,x1,ys,_ in linien:
         for v in ys:zeilen[int(v-.1*q):int(v+.1*q)+2,int(x0):int(x1)]=True
@@ -108,6 +112,7 @@ def finde(O,q,linien):
         return bool(z['a'][0]>.55*max(z['a']) and _balken_da(O,z,q,zeilen)) and bool(g>.75 and z['a'][0]>.4 or g>.6 and max(l,r)>.06 or g>.47 and max(l,r)>.25 or g>.47 and min(z['ohren'])>.08)
     am_rand=lambda p:(p['bt']<.215)+(p['sl']<.155)+(p['bw']<.77)+(p['vh']>3.15)>=2
     Z=[z for z in Z if not _doppelstrich(O,z,q,zeilen)]
+    if any(z['guete']>.47 for z in Z):Z=_ohne_pausen(O,q,linien,dicke,Z)
     klar=[z for z in Z if not z.get('nah') and z['guete']>.7 and z['a'][0]>.4 and max(min(z['ohren'][:2]),min(z['ohren'][2:]))>.05 and not am_rand(z['p'])]
     klar=[z for z in klar if min(z['a'][1:])>.03]                      # fehlt ein Strich spurlos, ist es ein Taktstrich oder Hals auf Notenlinien
     if not klar:return [],Z
@@ -223,8 +228,8 @@ def _umdeuten(O,k,q,zeilen):
         if n is None or n['guete']<.7:continue
         g=einpassen(O,z['x'],z['y'],q,zeilen,START,tuple(START),3)
         if g is not None and n['guete']>g['guete']+.03:z.update(x=n['x'],y=n['y'],a=n['a'],p=n['p'],guete=n['guete'])
-def alle(O,q,linien,koepfe=()):
-    k=finde(O,q,linien)[0];aus=[];zeilen=np.zeros(O.shape,bool)
+def alle(O,q,linien,koepfe=(),dicke=.1):
+    k=finde(O,q,linien,dicke)[0];aus=[];zeilen=np.zeros(O.shape,bool)
     for x0,x1,ys,_ in linien:
         for v in ys:zeilen[int(v-.13*q):int(v+.13*q)+2,int(x0):int(x1)]=True
     for z in k:

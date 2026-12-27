@@ -60,4 +60,23 @@ class Gleich(unittest.TestCase):
         finally:kreuz.passt,kreuz.messpunkte=schnell
         self.assertEqual(neu,alt)
 
+class Viertelpause(unittest.TestCase):
+    """schmale Viertelpausen werden kein Kreuz, echte Kreuze bleiben"""
+    def test_pause_ist_kein_kreuz(self):
+        import pausen
+        q=25.;O=np.zeros((int(14*q),int(60*q)),np.float32);ys=[(5+k)*q for k in range(5)];li=[(0,O.shape[1]-1,ys,q)]
+        for y in ys:O[int(y):int(y)+3]=.9
+        m=np.zeros(O.shape,np.uint8);ort=[12*q,24*q,36*q,48*q];s=next(iter(pausen.SCHRIFT))
+        for x in ort:
+            for f in pausen.formen(dict(schrift=s,art='viertel',g=(1.,1.),h=q,x=x,y=7*q)):cv2.fillPoly(m,[np.round(f).astype(np.int32)],1)
+        O=np.maximum(O,cv2.GaussianBlur(m.astype(np.float32),(0,0),1.2))
+        yy,xx=np.mgrid[0:O.shape[0],0:O.shape[1]].astype(np.float32);kr=[18*q,42*q]
+        for x in kr:
+            for t in kreuz.teile(dict(kreuz.START),q,x,7*q,(yy,xx)):O=np.maximum(O,t.astype(np.float32))
+        G=[g for g in kreuz.finde(O,q,li)[0] if g['sicher']]
+        self.assertEqual(sorted(round(g['x']/q) for g in G),[18,42])
+        # selbst wenn jede Pause als Kreuz durchginge, faellt sie weg, das Kreuz nicht
+        Z=[dict(x=x+.5*q,y=7*q,guete=.74) for x in ort]+[dict(x=x,y=7*q,guete=.74) for x in kr]
+        self.assertEqual([round(z['x']/q) for z in kreuz._ohne_pausen(O,q,li,.1,Z)],[18,42])
+
 if __name__=='__main__':cv2.setNumThreads(1);unittest.main()
