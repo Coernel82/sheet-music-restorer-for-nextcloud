@@ -27,9 +27,9 @@ AUFTRAG = """Du pflegst die Dateinamen einer Notensammlung. Entscheide für jede
 
 Schema: Titel – Musical, Film oder Interpret – Komponist [Fassung]. Nur der Titel ist Pflicht.
 - titel: der Titel des Liedes oder Werkes in üblicher Schreibweise, mit Leerzeichen, Apostrophen und Akzenten.
-- werk: das Musical, der Film oder der Interpret, wenn Name oder Ordner es nennen. Steht im Ordner nur eine Gattung oder Sammlung (Chor, Klavier, Notensammlung Pop, Weihnachten, Diverse), ist das kein Werk.
-- komponist: nur bei Musical, Film und Klassik, und nur, wenn er in den Angaben steht. Bei Popsongs leer lassen.
-- fassung: alle Angaben zu Besetzung, Tonart, Auszug, Teil, Version oder Sprache aus dem alten Namen, durch Komma getrennt, z. B. "SATB", "tief", "v2", "Songbook". Lass keine solche Angabe weg und erfinde keine.
+- werk: das Musical, der Film oder der Interpret. Bei Liedern aus einem Musical oder Film immer das Musical oder der Film, nicht der Interpret; bei Popsongs der Interpret. Nenne es, wenn Name, Ordner oder Notenblatt es nennen oder du es sicher weißt. Steht im Ordner nur eine Gattung oder Sammlung (Chor, Klavier, Notensammlung Pop, Weihnachten, Diverse), ist das kein Werk.
+- komponist: nur bei Musical, Film und Klassik, und nur, wenn er in den Angaben steht. Bei Popsongs leer lassen. Vor- und Nachname, mehrere durch " & " getrennt, keine Textdichter und Bearbeiter.
+- fassung: alle Angaben zu Besetzung, Tonart, Auszug, Teil, Version oder Sprache aus dem alten Namen, durch Komma getrennt. Lass keine solche Angabe weg und erfinde keine. Schreibweise: SATB, Klavier, Piano Solo, Songbook, Sammelband, Conductor Score, Vocal Selections, Klavierauszug, C-Dur, a-Moll als A-Moll, Deutsch, Teil 2, v2. Seitenzahlen, Archivnummern und Dateizähler gehören nicht hinein.
 
 Urteil:
 - ok: Titel richtig und gut lesbar. Verbessere nichts, was nur Geschmackssache ist (Groß- und Kleinschreibung im Englischen, Reihenfolge der Angaben, ein fehlender Komponist, eine andere Klammer, ein Artikel am Anfang). Fehlende Angaben zu ergänzen ist kein Grund für eine Änderung.
@@ -115,7 +115,7 @@ def verloren(alt, neu):
     alt = re.sub(r"^\s*\d{2,4}\s*(?:-\s*|(?=[a-z]))", "", _stamm(alt))
     ziel, einzeln = namen.falten(neu), {namen.falten(w) for w in _woerter(neu)}
     # zusammengeschriebenes gilt als da, wenn der alte Block (fast) im neuen steckt
-    return [w for w in _woerter(alt) if (f := namen.falten(w)) not in FUELL and not re.fullmatch(r"p\d+", f) and f not in einzeln and not (len(f) >= 3 and f in ziel)
+    return [w for w in _woerter(alt) if (f := namen.falten(w)) not in FUELL and not re.fullmatch(r"p\d+|\d+(?:p|pg|pp)", f) and f not in einzeln and not (len(f) >= 3 and f in ziel)
             and not _aehnlich(f, einzeln) and not (len(f) >= 8 and difflib.SequenceMatcher(None, f, ziel).find_longest_match(0, len(f), 0, len(ziel)).size >= .6 * len(f))]
 
 
@@ -137,29 +137,139 @@ def gelaeufig(c):
     return {p for p, n in z.items() if n >= 3}
 
 
+# ---- Namensregel -------------------------------------------------------------
+# Die KI liefert Titel, Werk, Komponist und Fassung; geschrieben wird der Name nach derselben Regel wie alle anderen (namen.py).
+
+TONART = re.compile(r"(?<![A-Za-z])(?:in\s+)?([A-G])(?:([b#♭♯])|[\s\-]*(flat|sharp))?[\s\-]*(major|minor)(?![a-z])", re.I)
+
+
+def _ton(t):
+    """'D Major', 'in B flat minor' -> 'D-Dur', 'B-Moll' (deutsche Form; uebersetzt wird erst beim Bauen)"""
+    def um(m):
+        z = (m.group(2) or m.group(3) or "").lower()
+        z = "♭" if z in ("b", "♭", "flat") else "♯" if z else ""
+        return namen.ton_de(f"{m.group(1).upper()}{z} {m.group(4).lower()}") or m.group()
+    return TONART.sub(um, t or "")
+
+
+class Wissen:
+    """Was der Bestand ueber Werke, Interpreten und Komponisten weiss; schnell, weil es bei jedem Stapel gebraucht wird"""
+    def __init__(self, c):
+        self.genannt, je = set(), collections.defaultdict(collections.Counter)
+        for pfad, komp in c.execute("SELECT s.schluessel,l.komponist FROM stueck s LEFT JOIN liedtext l ON l.stueck=s.id WHERE s.status NOT IN('verschoben','fehlt')"):
+            ordner, _, datei = pfad.rpartition("\\")
+            if o := namen.ordnerwerk(ordner):
+                self.genannt |= o[2]
+            self.genannt |= {namen.schluessel(re.sub(r"\s*\[[^\]]*\]$", "", x)) for x in _stamm(datei).split(namen.TRENNER)[1:2]}
+            for p in namen.personen(komp):
+                w = p.split()
+                if len(w) > 1 and len(w[0].rstrip(".")) > 1:
+                    je[namen.falten(w[-1])][namen.namensschreibung(p)] += 1
+        self.voll = {}
+        for nach, z in je.items():
+            gleich = collections.Counter()
+            for p, n in z.items():
+                gleich[namen.falten(p)] += n
+            f, n = gleich.most_common(1)[0]
+            if n >= 3 and n >= namen.EINIG * sum(gleich.values()):      # sonst ist offen, welcher gemeint ist
+                self.voll[nach] = max((p for p in z if namen.falten(p) == f), key=lambda p: (z[p], p))
+
+    def ganz(self, p):
+        """'Webber' -> 'Andrew Lloyd Webber', wenn der Bestand (fast) nur einen kennt"""
+        return p if " " in p else self.voll.get(namen.falten(p), p)
+
+
+def klammer_ordnen(eintraege):
+    """Angaben in der Schreibweise und Reihenfolge der Namensregel, ohne Doppeltes"""
+    fach = dict(besetzung=[], art=[], tonart=[], sprache=[], zusatz=[])
+    for x in eintraege:
+        x = _ton(x)
+        if re.fullmatch(r"book|sammelband", x, re.I):
+            art, x = "art", "Sammelband"
+        elif m := re.fullmatch(r"(?:auf\s+)?(deutsch|english|englisch|french|german|italian|spanish)(?:e[rs]?)?(?:\s+(?:lyrics|version|text))?", x, re.I):
+            w = m.group(1).capitalize()
+            art, x = "sprache", namen.WORT_DE.get(w, w)
+        else:
+            art, x = namen.klammerwort(x) or namen.klammerwort(x.title()) or ("zusatz", x)
+        if x.casefold() not in [y.casefold() for y in fach[art]]:
+            fach[art].append(x)
+    if "Sammelband" in fach["art"] and len(fach["art"]) > 1:            # Songbook oder Vocal Selections sagen es schon
+        fach["art"].remove("Sammelband")
+    return [x for l in fach.values() for x in l]
+
+
+def nach_regel(a, titel, werk, komp, klammer, k):
+    """-> Name ohne Endung nach der Namensregel; was der Ordner sicher weiss, wird ergaenzt"""
+    titel = namen.schreibung(re.sub(r"\s+–\s+", " - ", titel.strip())) if titel.strip() else ""
+    klammer = klammer_ordnen(klammer)
+    if o := namen.ordnerwerk(a["ordner"]):
+        name, art, keys = o
+        da = any(x and (namen.schluessel(x) in keys or any(len(q) >= 5 and q in namen.falten(x) for q in keys)) for x in (titel, werk))
+        if art == "komponist":
+            nach = namen.falten(name.split()[-1])
+            if not komp and not any(nach in namen.falten(x) for x in (titel, werk)) or komp and namen.falten(komp).endswith(nach) and " " not in komp:
+                komp = name
+        elif not werk and not da and (art == "interpret" or a["seiten"] <= 12):      # Baende heissen oft selbst wie das Werk
+            werk = name
+        if werk and (art == "interpret" or any(namen.schluessel(x) in keys for x in re.split(r"\s+[-–]\s+", a["titel"])[1:])):
+            if namen.aehnlich(namen.schluessel(werk), namen.schluessel(name)) < .8:      # Ordner und alter Name sind sich einig; nur die Schreibweise darf besser sein
+                werk = name
+        if art == "interpret" and namen.falten(komp) not in namen.falten(a["titel"]):
+            komp = ""                                                   # bei Popsongs reicht der Interpret
+        if werk and namen.schluessel(werk) in keys:                     # eine Schreibweise je Ordner, ausser es fehlen nur Akzente
+            werk = name if namen.falten(werk) != namen.falten(name) else werk
+    if a["seiten"] >= 51 and a["ordner"].split("\\")[0] in ("Interpreten", "Sampler Songbooks") and not any((namen.klammerwort(x) or [""])[0] == "art" for x in klammer):
+        klammer = klammer_ordnen([*klammer, "Sammelband"])
+    im_titel = namen.falten(titel)
+    klammer = [x for x in klammer if not ((namen.klammerwort(x) or [""])[0] == "art" and namen.falten(x) in im_titel)]     # 'The Schwartz Songbook [Songbook]'
+    if komp and (p := [x.strip() for x in re.split(r"\s*(?:,|;|&|/|\bund\b|\band\b)\s*", komp) if x.strip()]):
+        komp = " & ".join(dict.fromkeys(k.ganz(x) if k else x for x in p))
+    if namen.schluessel(werk) == namen.schluessel(titel):
+        werk = ""
+    if komp and werk and namen.falten(komp) == namen.falten(werk):
+        komp = ""
+    return namen.zusammen(titel, werk, komp, klammer, "", namen.MAX_BYTES - 5)
+
+
 def bauen(a, n):
     """Antwort der KI -> (neuer Name ohne Endung, Einwand oder "")"""
-    klammer = [x.strip() for x in n.fassung.split(",") if x.strip()]
+    k = a.get("wissen")
+    a = dict(a, titel=_ton(a["titel"]))
+    klammer = [_ton(x.strip()) for x in n.fassung.split(",") if x.strip()]
     teile = dict(werk=n.werk.strip(), komp=n.komponist.strip())
-    for k, v in teile.items():                                          # was die KI nur aus dem Gedaechtnis weiss, bleibt weg
-        if v and erfunden(v, a) or namen.falten(v) == namen.falten(n.titel):
-            teile[k] = ""
+    offen = ""                                                          # Werk, das nur die KI kennt: hoechstens fuer einen Vorschlag
+    if (w := teile["werk"]) and erfunden(w, a) and not _nennt(a, w) and not (a.get("gesehen") and k and namen.schluessel(w) in k.genannt):
+        offen, teile["werk"] = w, ""
+    if teile["komp"] and erfunden(teile["komp"], a):                    # was die KI nur aus dem Gedaechtnis weiss, bleibt weg
+        teile["komp"] = ""
     name = namen.falten(" ".join((a["titel"], a["datei"], a["ordner"])))
     # hat das grosse Modell das Notenblatt gesehen, zaehlt auch ein seltener Komponist
     if not a.get("gesehen") and any(namen.falten(p) not in a.get("gelaeufig", ()) and namen.falten(p) not in name for p in namen.personen(teile["komp"]) or [teile["komp"]]):
         teile["komp"] = ""
-    if teile["komp"] and namen.falten(teile["komp"]) == namen.falten(teile["werk"]):
-        teile["komp"] = ""
-    neu = namen.zusammen(n.titel, teile["werk"], teile["komp"], klammer, "", namen.MAX_BYTES - 5)
+    neu = nach_regel(a, n.titel, teile["werk"], teile["komp"], klammer, k)
+    einwand = _einwand(a, n, neu, " ".join((n.titel, *klammer)))
+    if einwand and offen:
+        neu = nach_regel(a, n.titel, offen, teile["komp"], klammer, k)
+    return neu, einwand
+
+
+def _nennt(a, w):
+    """Steht das Werk (mit Tippfehler) als ganzer Teil im alten Namen oder Ordner? 'Demi Levato' -> 'Demi Lovato'"""
+    f = namen.falten(w)
+    return any(len(f) >= 6 and difflib.SequenceMatcher(None, f, namen.falten(x), autojunk=False).ratio() >= .85
+               for q in (a["titel"], *a["ordner"].split("\\")) for x in re.split(r"\s+[-–]\s+|[()\[\]]", q))
+
+
+def _einwand(a, n, neu, wortlaut):
     if not n.titel.strip():
-        return neu, T("No title given")
-    if w := erfunden(neu, a):
-        return neu, T("Not found in the piece: {words}", words=" ".join(w))
-    if w := verloren(a["titel"], neu):
-        return neu, T("Would be lost: {words}", words=" ".join(w))
+        return T("No title given")
+    if w := erfunden(wortlaut, a):
+        return T("Not found in the piece: {words}", words=" ".join(w))
+    if w := verloren(a["titel"], neu + " " + wortlaut):
+        return T("Would be lost: {words}", words=" ".join(w))
     if a["seiten"] > 12 and anderer(a, n.titel):
-        return neu, T("Many pages, the printed title may only be the first song")
-    return neu, ""
+        return T("Many pages, the printed title may only be the first song")
+    return ""
 
 
 # ---- Fragen -----------------------------------------------------------------
@@ -189,8 +299,8 @@ def fragen(c, modell, stuecke, client=None, mit_bild=False):
 
 def pruefen(c, stuecke, client=None, genau=False):
     """-> {id: (stand, neu, grund, modell)}; stand: ok, aendern, vorschlag, unsicher. None = KI nicht erreichbar"""
-    kennt = gelaeufig(c)
-    stuecke = [dict(a, gelaeufig=kennt) for a in stuecke]
+    kennt, wissen = gelaeufig(c), Wissen(c)
+    stuecke = [dict(a, gelaeufig=kennt, wissen=wissen) for a in stuecke]
     erste = {} if genau else fragen(c, KLEIN, stuecke, client)
     if erste is None:
         return None

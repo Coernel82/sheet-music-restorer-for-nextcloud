@@ -151,6 +151,31 @@ class Titel(unittest.TestCase):
         self.assertTrue(t.anderer(self.a("Whistle down the wind (book)"), "The Vaults of Heaven"))      # nur "the" gemeinsam
         self.assertTrue(t.bauen(self.a("James_Blunt_-_Back_to_Bedlam", "High", seiten=40), types.SimpleNamespace(titel="High", werk="James Blunt", komponist="", fassung="Back to Bedlam"))[1])
 
+    def test_namensregel(self):
+        """Titel – Werk – Komponist [Besetzung, Fassung, Tonart, Sprache, Rest], einheitlich geschrieben"""
+        self.assertEqual(t.klammer_ordnen(["Piano solo", "BOOK", "in B flat minor", "SATB", "piano solo", "tief"]), ["SATB", "Piano Solo", "B-Moll", "tief"])
+        self.assertEqual(t.klammer_ordnen(["French lyrics", "D Major", "Piano", "v2"]), ["Klavier", "D-Dur", "Französisch", "v2"])
+        a = lambda ordner, **k: self.a("x", **dict(dict(ordner=ordner), **k))
+        k = types.SimpleNamespace(ganz=lambda p: {"Webber": "Andrew Lloyd Webber"}.get(p, p))
+        r = lambda *x, **y: t.nach_regel(*x, k, **y)
+        self.assertEqual(r(a(r"Filmmusik\Robin Hood"), "Finale", "", "Michael Kamen", []), "Finale – Robin Hood – Michael Kamen")
+        self.assertEqual(r(a("Diverse"), "Memory", "Cats", "Webber, Tim Rice", ["SATB"]), "Memory – Cats – Andrew Lloyd Webber & Tim Rice [SATB]")
+        self.assertEqual(r(a(r"Klassik\Schumann, Robert"), "Träumerei", "", "Schumann", []), "Träumerei – Robert Schumann")
+        self.assertEqual(r(a(r"Interpreten\Aerosmith"), "Angel", "Armageddon", "Diane Warren", []), "Angel – Aerosmith")
+        self.assertEqual(r(a(r"Interpreten\Joan Osbourne"), "One of Us", "Joan Osborne", "", []), "One of Us – Joan Osborne")
+        self.assertEqual(r(a(r"Interpreten\Adele", seiten=90), "19", "Adele", "", []), "19 – Adele [Sammelband]")
+        self.assertEqual(r(a(r"Musical\Cats", seiten=90), "Cats", "Cats", "", ["Vocal Selections"]), "Cats [Vocal Selections]")
+
+    def test_werk_nur_mit_beleg(self):
+        n = types.SimpleNamespace(titel="Skyscraper", werk="Demi Lovato", komponist="", fassung="")
+        self.assertEqual(t.bauen(self.a("Skyscraper – Demi Levato"), n)[0], "Skyscraper – Demi Lovato")                 # Tippfehler im Namen
+        n.werk = "Camp Rock"
+        self.assertEqual(t.bauen(self.a("Skyscraper"), n), ("Skyscraper", ""))                                                # unbelegt: weglassen
+        k = types.SimpleNamespace(genannt={"camprock"}, ganz=lambda p: p)
+        self.assertEqual(t.bauen(self.a("Skyscraper", gesehen=True, wissen=k), n)[0], "Skyscraper – Camp Rock")               # im Bestand bekannt
+        neu, einwand = t.bauen(self.a("Skyscraper low"), n)
+        self.assertTrue(neu == "Skyscraper – Camp Rock" and einwand)                                                          # als Vorschlag vollstaendig
+
 
 if __name__ == "__main__":
     unittest.main()
