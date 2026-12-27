@@ -160,6 +160,7 @@ def schritt(c, pruefe=lambda: None):
             jetzt = c.execute("SELECT pfad FROM datei WHERE stueck=?", (g["stueck"],)).fetchone()
             schon = bool(jetzt) and os.path.basename(jetzt[0]) != os.path.basename(g["alt"])     # frueher schon umbenannt: das bleibt so stehen
             c.execute("UPDATE umbenannt SET stand=?,grund=?,am=? WHERE stueck=?", ("umbenannt" if schon else "bleibt", str(e), time.time(), g["stueck"]))
+            c.execute("UPDATE titelki SET stand='vorschlag',grund=? WHERE stueck=? AND stand='aendern'", (str(e), g["stueck"]))
         else:
             n += 1
             c.execute("UPDATE umbenannt SET stand='umbenannt',neu=?,am=? WHERE stueck=?", (os.path.basename(ziel), time.time(), g["stueck"]))

@@ -102,6 +102,33 @@ class Titel(unittest.TestCase):
         self.assertIn("Pop/Bill (low).pdf", self.dateien())
         self.assertIsNone(t.schritt(self.c, Attrappe({})))
 
+    def test_schreibweise_und_komponist(self):
+        self.assertEqual(t.umgeschrieben("Louenesee - Span", "Louesee – Span"), ["Louenesee"])
+        self.assertEqual(t.umgeschrieben("hard_to_say_im_sorry", "Hard to Say I'm Sorry"), [])
+        i = self.lege(r"Pop\Louenesee.pdf", "Louesee")
+        self.fertig(i)
+        x = Attrappe({K.KI_MODELL_KLEIN: {i: ("aendern", "Louesee", "", "", "")}, K.KI_MODELL: {i: ("ok", "", "", "", "")}})
+        t.schritt(self.c, x)                                                       # der Lesefehler im Druck geht nicht ungeprueft durch
+        self.assertEqual((len(x.rufe), self.stand(i)), (2, ("ok", "")))
+        n = types.SimpleNamespace(titel="Memory", werk="", komponist="Andrew Lloyd Webber", fassung="")
+        a = self.a("memory_", komponist="Andrew Lloyd Webber")
+        self.assertEqual(t.bauen(a, n)[0], "Memory")                               # nur einmal gelesen: weglassen
+        self.assertEqual(t.bauen(dict(a, gelaeufig={"andrewlloydwebber"}), n)[0], "Memory – Andrew Lloyd Webber")
+
+    def test_name_vergeben(self):
+        """gibt es den neuen Namen schon, wird daraus ein Vorschlag und nicht immer wieder gefragt (und bezahlt)"""
+        self.fertig(self.lege(r"Pop\Hard to Say.pdf", "Hard to Say"))
+        self.c.execute("INSERT INTO titelki SELECT id,'','ok','','','',0 FROM stueck")
+        i = self.lege(r"Pop\hard_to_say.pdf", "Hard to Say")
+        self.fertig(i, "umbenannt")
+        t.eintragen(self.c, t.angaben(self.c, self.c.execute("SELECT min(id) FROM stueck").fetchone()[0]), "ok", "", "", "")
+        x = Attrappe({K.KI_MODELL_KLEIN: {i: ("aendern", "Hard to Say", "", "", "")}})
+        t.schritt(self.c, x)
+        U.schritt(self.c)
+        self.assertEqual(self.stand(i), ("vorschlag", "Hard to Say"))
+        self.assertIsNone(t.schritt(self.c, x))
+        self.assertEqual(len(x.rufe), 1)
+
     def test_ohne_schalter_oder_geld(self):
         self.fertig(self.lege(r"Pop\a_b.pdf", "A B"))
         db.setze(self.c, "titel_ki", False)
@@ -111,6 +138,7 @@ class Titel(unittest.TestCase):
         self.assertIsNone(t.schritt(self.c, Attrappe({})))
 
     def test_buch_behaelt_seinen_namen(self):
+        self.assertTrue(t.anderer(self.a("Whistle down the wind (book)"), "The Vaults of Heaven"))      # nur "the" gemeinsam
         self.assertTrue(t.bauen(self.a("James_Blunt_-_Back_to_Bedlam", "High", seiten=40), types.SimpleNamespace(titel="High", werk="James Blunt", komponist="", fassung="Back to Bedlam"))[1])
 
 
