@@ -1162,6 +1162,8 @@ def glaetten(b,q,linien,schutz,dick=None,roh=None,vorlage=None):
     b0_=b.copy()
     import ziffern;TAKTZ[:]=ziffern.finde(vorlage,q,linien,DICKE[0]/q) if vorlage is not None else [];zi_=[]
     if TAKTZ:ziffern.einpassen(vorlage,q,linien,DICKE[0]/q,TAKTZ)
+    if vorlage is not None:                                          # C und durchgestrichenes C: sonst wird aus der Kugel eine Achtelpause
+        import ctakt;TAKTZ.extend([t for t in ctakt.finde(vorlage,q,linien,DICKE[0]/q) if not any(o['x0']-.5*q<t['x1'] and t['x0']<o['x1']+.5*q and o['y0']<t['y1'] and t['y0']<o['y1'] for o in TAKTZ)])
     for t in TAKTZ:                                                  # Taktangaben bleiben Druck: ihre Rundungen saehen sonst wie hohle Koepfe aus (3/4 wurde 8/4)
         fl=(slice(max(0,int(t['y0'])),int(t['y1'])+1),slice(max(0,int(t['x0'])),int(t['x1'])+1));zi_.append((fl,b[fl].copy()));b[fl]=0;schutz=schutz.copy();schutz[fl]=False
         if dick is not None:dick=dick.copy();dick[fl]=False
