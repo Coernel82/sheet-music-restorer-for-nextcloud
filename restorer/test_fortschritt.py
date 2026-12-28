@@ -94,5 +94,14 @@ class Fortschritt(unittest.TestCase):
         self.assertIsNone(F.restdauer(z, 0, jetzt))
 
 
+class Melden(Fortschritt):
+    def test_schickt_nur_zahlen(self):
+        with mock.patch.object(F.urllib.request, "urlopen") as u, mock.patch.object(F.K, "TEMP", self.o):
+            F.melden(self.c, "http://beispiel/x")
+        d = F.json.loads(u.call_args[0][0].data)
+        self.assertEqual(set(d), {"prozent", "erledigt", "gesamt", "rest"})
+        self.assertEqual(d["prozent"], 100 * d["erledigt"] // d["gesamt"])
+
+
 if __name__ == "__main__":
     unittest.main()

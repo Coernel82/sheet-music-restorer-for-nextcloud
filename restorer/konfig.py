@@ -58,6 +58,7 @@ AUSFUHR = NOTEN / "_SheetMusicRestorer" / "bestand.sqlite"   # fuer die Nextclou
 AUSFUHR_S = 12 * 3600                 # zweimal am Tag
 DUPLIKATE = "_Duplicates"                      # Unterordner von NOTEN; wird nie gescannt
 PORT = int(_E.get("NOTEN_PORT", "5000"))
+MELDUNG_URL = _E.get("NOTEN_MELDUNG_URL", "")   # hierhin geht alle 10 Minuten der Stand der Aufbereitung
 
 BILDER = {".jpg", ".jpeg", ".tif", ".tiff", ".gif", ".bmp", ".png", ".webp", ".xif"}
 LIEDER_AB = 8                                 # ab so vielen Seiten kann ein Einzelstueck mehrere Lieder enthalten

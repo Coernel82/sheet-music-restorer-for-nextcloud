@@ -21,6 +21,7 @@ import bestand
 import bild
 import db
 import fassungen
+import fortschritt
 import kennung
 import ki
 import komplett
@@ -489,6 +490,11 @@ class Arbeiter:
             self.melde("inventur", T("looking for new and changed sheet music"))
             bestand.inventur(self.c, lambda t: self.melde("inventur", t), lambda: self.modus() == "pause")
             self.wochenstand()
+            if K.MELDUNG_URL:
+                try:
+                    fortschritt.melden(self.c, K.MELDUNG_URL)
+                except OSError as e:                      # Empfaenger aus oder nicht erreichbar: beim naechsten Mal wieder
+                    log.info("Stand nicht gemeldet: %s", type(e).__name__)
             if ausfuhr.faellig(self.c):
                 ausfuhr.ausfuehren(self.c)
         db.setze(self.c, "ki", ki.stand(self.c))

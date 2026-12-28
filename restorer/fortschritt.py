@@ -1,7 +1,9 @@
 """Uebersicht oben auf der Statusseite: je Vorgang erledigt/gesamt, was gerade passiert und eine grobe Restdauer. Liest nur."""
+import json
 import os
 import statistics
 import time
+import urllib.request
 
 import auswahl as A
 import db
@@ -153,6 +155,13 @@ def zaehlen(c, aufbereitet, spielbar, jetzt):
         h += [T("{n} with errors", n=_zahl(st.get("fehler", 0)))] * bool(st.get("fehler"))
     aus.append(zeile("player", T("Preparing for the player"), len(gut), len(alle), T("pieces"), hinweise=h))
     return aus
+
+
+def melden(c, url):
+    """Stand der Aufbereitung an eine eigene Adresse schicken (NOTEN_MELDUNG_URL), z. B. einen Webhook von Home Assistant"""
+    z = next(z for z in zaehlen(c, K.TEMP / "aufbereitet", K.TEMP / "spielbar", time.time()) if z["id"] == "aufbereitung")
+    text = json.dumps({k: z[k] for k in ("prozent", "erledigt", "gesamt", "rest")}).encode()
+    urllib.request.urlopen(urllib.request.Request(url, text, {"Content-Type": "application/json"}), timeout=10).close()
 
 
 def taetigkeit(c, jetzt, laeuft, ruht=None):
