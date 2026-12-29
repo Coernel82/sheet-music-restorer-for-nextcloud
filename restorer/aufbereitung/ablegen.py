@@ -21,7 +21,7 @@ for k,q in enumerate(quelle,1):
 kb=vektor.pdf(str(z/'neu.pdf'),V)//1024
 if any(a['art']=='original' for a in stand):                         # farbige Seiten unveraendert aus dem Original
     import io,pypdf,einzeln,foto;w=pypdf.PdfWriter();neu=pypdf.PdfReader(str(z/'neu.pdf'));d=foto.aufrecht(foto.dokument(i))
-    alt=None if isinstance(d,foto.Bilddokument) else pypdf.PdfReader(einzeln.quelle(i))
+    alt=None if isinstance(d,foto.Bilddokument) else foto.lesbar(einzeln.quelle(i))
     def original(q):
         if not alt:return pypdf.PdfReader(io.BytesIO(d[q-1].als_pdf())).pages[0]
         s,g=alt.pages[q-1],getattr(d[q-1],'drehung',0);return s.rotate(360-g) if g else s          # pypdf dreht im Uhrzeigersinn

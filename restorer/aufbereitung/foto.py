@@ -328,6 +328,13 @@ def aufrecht(d):
     return d if isinstance(d, Bilddokument) else _Aufrecht(d)
 
 
+def lesbar(pfad):
+    """pypdf-Leser; mit AES geschuetzte Dateien, die sich ohne Kennwort oeffnen lassen, kann pypdf allein nicht lesen: dann ueber pdfium"""
+    import io,pypdf,pypdfium2
+    try:
+        r=pypdf.PdfReader(pfad);len(r.pages);return r
+    except pypdf.errors.DependencyError:
+        b=io.BytesIO();d=pypdfium2.PdfDocument(pfad);d.save(b,flags=3);d.close();return pypdf.PdfReader(b)      # 3 = ohne Schutz speichern
 def dokument(i):
     """Stueck i oeffnen: PdfDocument oder Bilddokument"""
     c = sqlite3.connect(f"file:{pathlib.Path(konfig.DB).as_posix()}?mode=ro", uri=True)
