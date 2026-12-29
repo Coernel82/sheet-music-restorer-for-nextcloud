@@ -110,7 +110,9 @@ def _finde(g,q,schwelle,buende=None,hoehe=None,sattel=None):
         dick_=dk>=.2*q and dk>1.6*np.median(stk)
         if sattel is not None:
             if sattel:
-                a_=max(0,int(B[0]-.4*q));w_=np.flatnonzero(pz[a_:int(B[0]+.4*q)]>.6*pz[a_:int(B[0]+.4*q)].max());o=a_+int(w_[0]);dk=int(w_[-1]-w_[0])+1;dick_=dk>1.35*np.percentile(stk,25) or dk>=.3*q;dk=max(dk,int(.2*q)) if dick_ else 0
+                a_=max(0,int(B[0]-.4*q));w_=np.flatnonzero(pz[a_:int(B[0]+.4*q)]>.6*pz[a_:int(B[0]+.4*q)].max())
+                if len(w_):o=a_+int(w_[0]);dk=int(w_[-1]-w_[0])+1;dick_=dk>1.35*np.percentile(stk,25) or dk>=.3*q;dk=max(dk,int(.2*q)) if dick_ else 0
+                else:dick_=False;dk=0                                # wo der Sattel sein muesste, ist keine Tinte
             elif dick_:eng_s=True
         if dick_ and not _gleich_dick(gg,S,o,dk):dick_=eng_s=False;dk=0
         # jede Zelle (Saite x Bund) bewerten; Finger sitzen in der Mitte zwischen zwei Buenden, nicht auf der Linie
