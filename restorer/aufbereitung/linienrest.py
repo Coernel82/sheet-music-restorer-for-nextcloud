@@ -30,6 +30,7 @@ def entfernen(x,linien,d,q):
     H,W=x.shape;zahl=0;aus=x.copy();h=max(2,int(round(FLACH*q)));frei=int(ABSTAND*q);weit=int(DRUEBEN*q);nah=max(1,int(round(.1*q)))
     for x0,x1,ys,_ in linien:
         a,e=max(0,int(x0)),min(W,int(np.ceil(x1))+1)
+        if e-a<=2*nah:continue                                       # Linienstummel, schmaler als das Suchfenster
         for v in ys:
             drueben={}
             for s in(-1,1):

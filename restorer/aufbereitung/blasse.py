@@ -55,7 +55,7 @@ SPUR=[]                                                         # nachgewiesene 
 def haelse(O,q,koepfe,A,se,linien,frei,dick):
     """koepfe: [(cx,cy)] gefuellt oder halb; ergaenzt fehlende und verlaengert zu kurze Haelse. -> (Striche, neu, verlaengert)"""
     t=schwelle(O,frei,q);se=[tuple(s) for s in se];neu=lang=0;SPUR.clear()
-    voll=lambda y,x:0<=int(y)<O.shape[0] and O[int(y),max(0,int(x)-1):int(x)+2].max()>.5
+    voll=lambda y,x:0<=int(y)<O.shape[0] and -1<=int(x)<=O.shape[1] and O[int(y),max(0,int(x)-1):int(x)+2].max()>.5
     for i,s in enumerate(se):                                        # zu kurz gezeichnete
         x0,y0,x1,y1,d=s;hoch=[c for c in koepfe if .4*A<x1-c[0]<1.4*A and y0-.4*q<c[1]<y1+1.6*q];runter=[c for c in koepfe if .4*A<c[0]-x0<1.4*A and y0-1.6*q<c[1]<y1+.4*q]
         if not hoch and not runter:continue
