@@ -106,6 +106,7 @@ def _laufen(s,P,ri,t):
             ganz=np.polyfit((P[:,0]-c)/q,P[:,1],2)[0] if np.ptp(P[:,0])>3*q else p[0]
             if p[0]*ganz<0:p=np.polyfit((Q[:,0]-c)/q,Q[:,1],1)
         return p,c
+    if np.ptp([b[0] for b in pts[-int(9*q):] if b[0]*ri>pts[-1][0]*ri-7*q])==0:return np.empty((0,3))   # einzelner Punkt am Ende: keine Richtung, nicht verlaengern
     p,c=einpassen();k=0
     while True:
         x+=ri;seit+=1;yp=float(np.polyval(p,(x-c)/q))
