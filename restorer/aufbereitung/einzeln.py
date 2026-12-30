@@ -53,6 +53,8 @@ def _eins(i,n,nur_sanft):
         sanft(k,o,vor);return dict(art='sanft',grund='Scan zu grob zum Nachzeichnen',raster=round(putzen.RASTER,1))
     if info.get('liniendeckung',1)<.62:                              # Linien nur stellenweise gefunden: der Linienabstand ist geraten
         sanft(k,o,vor);return dict(art='sanft',grund='Notenlinien zu blass',deckung=info['liniendeckung'])
+    if info.get('nebenlinien',0)>.45:                                # neben den Linien liegt fast so viel wie auf ihnen: der Linienabstand stimmt nicht, gezogene Linien waeren erfunden
+        sanft(k,o,vor);return dict(art='sanft',grund='Linienabstand unsicher',neben=info['nebenlinien'])
     import schnell
     try:r=schnell.eins(k)
     except Exception as e:

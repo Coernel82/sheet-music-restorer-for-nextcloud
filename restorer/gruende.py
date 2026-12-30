@@ -12,6 +12,7 @@ FEST = {
     "handgeschrieben": "Handwritten",
     "Scan zu grob zum Nachzeichnen": "Scan too coarse to redraw",
     "Notenlinien zu blass": "Staff lines too faint",
+    "Linienabstand unsicher": "Staff line spacing uncertain",
     "Nachzeichnen fehlgeschlagen": "Redrawing failed",
     "Alles aufbereitet": "Everything restored",
     "Zu wenig freier Arbeitsspeicher": "Not enough free memory",

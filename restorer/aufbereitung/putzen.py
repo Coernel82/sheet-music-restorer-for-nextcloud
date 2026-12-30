@@ -271,6 +271,8 @@ def putzen(g,dpi,ziel=400,dreh=None,form=True):
         ys,q=linien(vor,x0,x1,np.median(y),s)
         if min(ys)<.5*q or max(ys)>H_-.5*q:info['abgeschnitten']=info.get('abgeschnitten',0)+1;continue      # am Blattrand abgeschnittene Zeile: bleibt, wie sie gedruckt ist
         erg.append((x0,x1,ys,q))
+    if erg:                                                          # fuenf Zeilen Fliesstext sind kein Notensystem
+        import textzeile;G_=hintergrund(orig);alle=len(erg);erg=[e_ for e_ in erg if not textzeile.ist(G_,*e_)];info['textzeilen']=alle-len(erg)
     # Textzeile statt Notensystem: kurz, anderer Linienabstand als die Seite und die Linien sind kaum durchgezogen
     if len(erg)>2:
         def durch(x0,x1,ys,q):return float(np.mean([(vor[int(v-.18*q):int(v+.18*q)+2,x0:x1].max(0)>.25).mean() for v in ys]))
@@ -283,6 +285,7 @@ def putzen(g,dpi,ziel=400,dreh=None,form=True):
         G_=hintergrund(orig);D_=[float(np.mean([(G_[max(0,int(round(v))-3):int(round(v))+4,int(x0):int(x1)].max(0)>.15).mean() for v in ys])) for x0,x1,ys,q in erg];N_=float(np.median(D_));info['liniendeckung']=round(N_,2)
         info['kein_system']=info.get('kein_system',[])+[[int(e_[0]),int(e_[2][0]),round(d_,2)] for e_,d_ in zip(erg,D_) if d_<.72*N_]
         erg=[e_ for e_,d_ in zip(erg,D_) if d_>=.72*N_]
+        if erg:info['nebenlinien']=round(float(np.median([textzeile.masse(G_,*e_)[1] for e_ in erg])),2)
         import fuenf;erg,info['verrutscht']=fuenf.richten(G_,erg)              # Hilfslinien fuer eine Notenlinie gehalten?
     for x0,x1,ys,q in erg:
         t=[]
