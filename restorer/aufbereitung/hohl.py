@@ -211,11 +211,17 @@ def linienrest(x,y,q,linien,vorlage):
     if vorlage is None or min((abs(y-v) for z in linien for v in z[2] if z[0]-q<x<z[1]+q),default=9e9)>.2*q:return False
     x,y,h,w=int(round(x)),int(round(y)),int(.22*q),max(1,int(.12*q));f=lambda v:vorlage[max(0,v-1):v+2,max(0,x-w):x+w+1].mean()
     return min(f(y-h),f(y+h))<.2
+def auf_linie(x,y,q,linien):
+    """Mitte genau auf einer Notenlinie?"""
+    return any(z[0]-.3*q<x<z[1]+.3*q and abs(y-v)<.2*q for z in linien for v in z[2])
 def punkte(b,q,koepfe,linien,vorlage=None):
     """Verlaengerungspunkte rechts neben Koepfen (auch doppelte): gleich grosse Kreise"""
     n,l,st,ce=cv2.connectedComponentsWithStats((b>.4).astype(np.uint8));w,h,a=st[:,2],st[:,3],st[:,4];g=(w>.24*q)&(w<.62*q)&(h>.24*q)&(h<.62*q)&(a>.66*w*h)&(np.abs(w-h)<.16*q);g[0]=False;c=[(ce[j][0],ce[j][1],np.sqrt(a[j]/np.pi),j) for j in np.flatnonzero(g)];ok=[]
     for p in [p for p in c if linienrest(p[0],p[1],q,linien,vorlage)]:c.remove(p);b[l==p[3]]=0
     K=np.array(koepfe) if len(koepfe) else np.zeros((0,2))
+    for p in [p for p in c if auf_linie(p[0],p[1],q,linien)]:        # ein Verlaengerungspunkt steht immer im Zwischenraum: auf der Linie ist es ein Bogenanfang oder ein Fleck
+        c.remove(p)
+        if p[2]<.31*q and len(K) and ((p[0]-K[:,0]>.6*q)&(p[0]-K[:,0]<2.6*q)&(np.abs(p[1]-K[:,1])<.85*q)).any():b[l==p[3]]=0
     for stufe in range(2):
         for p in c:
             if any(p[3]==o[3] for o in ok):continue
