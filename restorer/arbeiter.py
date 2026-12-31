@@ -65,8 +65,15 @@ class Omr:
             log.warning("homr laeuft ohne Grafikkarte")
 
     def _antwort(self, warte, frist):
-        ende = time.time() + frist
-        while time.time() < ende:
+        uhr = time.time()
+        ende = uhr + frist
+        while True:
+            jetzt = time.time()
+            if jetzt - uhr > 60:                                         # PC war im Standby: das ist keine Wartezeit
+                ende += jetzt - uhr
+            uhr = jetzt
+            if jetzt >= ende:
+                break
             try:
                 z = self.q.get(timeout=1)
             except queue.Empty:
