@@ -271,6 +271,21 @@ def systemstriche(b,q,linien,se,md):
                 if 2<x<b.shape[1]-3:best=max(best,(V[za:zz,x-1:x+2].any(1).mean(),x))
             if best[0]>.5:neu.append((best[1],ya,best[1],yz,md))
     return neu
+def zweiter_balken(b,x,y,t,q):
+    """Faengt oder endet der Strich so dick wie ein Balken und laeuft dort ein gleich dicker Strich parallel daneben, ist es der zweite Balken einer Gruppe: Boegen laufen duenn aus"""
+    H=b.shape[0]
+    for seite in(1,-1):
+        rand=x.min() if seite>0 else x.max();nah=np.abs(x-rand)<1.3*q;xs,ys,ts=x[nah],y[nah],t[nah]
+        if len(np.unique(xs))<.9*q:continue
+        aussen=np.abs(xs-rand)<.35*q;dick=float(np.median(ts))
+        if dick<.17*q or float(np.median(ts[aussen]))<.75*dick:continue
+        for ri in(-1,1):
+            D=[];T=[]
+            for a,v in zip(xs.astype(int),ys):
+                u0,u1=sorted((v+ri*.42*q,v+ri*1.25*q));u0,u1=max(0,int(u0)),min(H,int(u1)+1);e=np.diff(np.r_[0,(b[u0:u1,a]>.4).astype(np.int8),0]);L=[(o+u0,u+u0) for o,u in zip(np.flatnonzero(e==1),np.flatnonzero(e==-1)) if u-o>=.6*dick]
+                if L:o,u=min(L,key=lambda r:abs((r[0]+r[1])/2-v));D.append((o+u-1)/2-v);T.append(u-o)
+            if len(D)>=.85*len(xs) and .6*dick<=np.median(T)<=1.7*dick and np.percentile(np.abs(np.array(D)-np.median(D)),85)<.1*q+.5:return True
+    return False
 def baender(b,roh,q,linien,sperre):
     """Halte- und Bindeboegen, die an Notenlinien entlanglaufen: Stuecke zusammenfassen, eine Kurve, die ueberall Tinte im Original hat"""
     H,W=b.shape;m=(b>.25)&~sperre;c,s,e=G.laeufe(m,0);ok=(e-s)<=.45*q;c,s,e=c[ok],s[ok],e[ok];U=np.zeros((H,W),np.uint8)
@@ -295,6 +310,7 @@ def baender(b,roh,q,linien,sperre):
                 if g.sum()>.75*frei.sum() and np.percentile(r[g],90)<.05*q+.5:best=(p,g);break
         if best is None:continue
         p,g=best;X=np.arange(x[g].min(),x[g].max()+1)
+        if zweiter_balken(b,x[g],ym[g],t[g],q):continue
         if len(X)<1.6*q:continue
         N=(X-x0)/w*2-1;Y=np.polyval(p,N);yi=np.round(Y).astype(int);xi=X.astype(int)
         if yi.min()<2 or yi.max()>=H-2:continue
