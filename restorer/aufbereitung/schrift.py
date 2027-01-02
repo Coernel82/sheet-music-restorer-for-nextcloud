@@ -107,6 +107,15 @@ def ohne_notenwert(W):
             if '=' in b[0] and (b[0][0]=='=' and -.2*h<r<1.6*h or b[0][-1]=='=' and -.2*h<l<1.6*h):weg.add(i)
             elif wie_note and re.fullmatch(r'\d{2,3}',b[0]) and .8*h<r<3.5*h:weg.add(i)              # das = selbst nicht gelesen
     return [w for i,w in enumerate(W) if i not in weg]
+def ohne_kleine_noten(W,q,linien):
+    """Eine kleine Note mit Hals, Faehnchen oder Punkt liest Tesseract sicher als r, d, p oder J. Ein einzelner Buchstabe nahe am System zaehlt nur, wenn in derselben Zeile ein richtiges Wort steht (Liedtext: a, I, o). Ebenso das + hinter einem Akkord, das als t gelesen wird"""
+    def allein(w):
+        if len(w[0].strip('.,;:\'’-'))>1 or not w[0].strip('.,;:\'’-').isalpha() or AKK.match(w[0]):return False
+        m=w[2]+w[4]/2
+        if not any(a-q<w[1]+w[3]/2<e+q and v[0]-6*q<m<v[-1]+6*q for a,e,v,_ in linien):return False
+        fuss=w[2]+w[4]
+        return not any(b is not w and b[5]>75 and not AKK.match(b[0]) and len(re.findall(r'[^\W\d_]',b[0]))>1 and min(abs(b[2]+b[4]/2-m),abs(b[2]+b[4]-fuss))<.45*q for b in W)
+    return [w for w in W if not allein(w)]
 def nachzeichnen(x,q,woerter=None,melden=None,linien=()):
     """-> [dict(text, formen, kasten, n, guete)], bearbeitet x nicht"""
     W=[w for w in ohne_notenwert(woerter if woerter is not None else lesen(x,q)) if w[5]>30 and re.search(r'\w',w[0]) and .5*q<w[4]<6*q and w[3]>.2*q]
@@ -115,6 +124,7 @@ def nachzeichnen(x,q,woerter=None,melden=None,linien=()):
     # einzelne Ziffern oder Zeichen dicht am System nur, wenn Tesseract sehr sicher ist (Triolen, Fingersatz)
     W=[w for w in W if w[0].strip('.,;') not in('7','77')]             # allein stehend oft eine Achtelpause ausserhalb des Systems
     W=[w for w in W if len(w[0])>1 or w[5]>80 or not any(a-q<w[1]+w[3]/2<e+q and v[0]-2.5*q<w[2]+w[4]/2<v[-1]+2.5*q for a,e,v,_ in linien)]
+    W=ohne_kleine_noten(W,q,linien)
     # Zeichen, die in Noten nicht vorkommen, sind Lesefehler: aus €m wird Cm, alles andere bleibt Druck
     W=[(w[0].replace('€','C'),*w[1:]) for w in W];W=[w for w in W if all(c in ALLE+'#♭♯+°?–—"“”„’' for c in w[0])]
     W=[_kasten(x,w) for w in W]
